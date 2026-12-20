@@ -1,5 +1,6 @@
 "use client";
 
+import { errorMessage } from "@/lib/errors";
 import { ChangeEvent, useEffect, useMemo, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
@@ -63,7 +64,16 @@ export function RecipeEditor({ recipeId, createMode = false }: RecipeEditorProps
 
     async function load() {
       if (createMode) {
-        const draft = await createDraftRecipe(currentUserId);
+        let draft: Recipe;
+        try {
+          draft = await createDraftRecipe(currentUserId);
+        } catch (error) {
+          if (!ignore) {
+            setMessage(errorMessage(error));
+            setLoading(false);
+          }
+          return;
+        }
         if (!ignore) {
           setRecipe(draft);
           setLoading(false);
@@ -188,10 +198,15 @@ export function RecipeEditor({ recipeId, createMode = false }: RecipeEditorProps
     if (!recipe || !user) return;
     setIsSaving(true);
 
-    const saved = await saveRecipeDraft(recipe, user.id);
-    setRecipe(saved);
-    setIsSaving(false);
-    setMessage("Recipe saved.");
+    try {
+      const saved = await saveRecipeDraft(recipe, user.id);
+      setRecipe(saved);
+      setMessage("Recipe saved.");
+    } catch (error) {
+      setMessage(`Not saved: ${errorMessage(error)}`);
+    } finally {
+      setIsSaving(false);
+    }
   }
 
   async function handlePublish() {
@@ -249,7 +264,7 @@ export function RecipeEditor({ recipeId, createMode = false }: RecipeEditorProps
   }
 
   if (!recipe || !activeVersion) {
-    return <p>Recipe draft could not be loaded.</p>;
+    return <p>{message || "Recipe draft could not be loaded."}</p>;
   }
 
   return (

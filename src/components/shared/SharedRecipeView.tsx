@@ -1,5 +1,6 @@
 "use client";
 
+import { errorMessage } from "@/lib/errors";
 import { useEffect, useMemo, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
@@ -47,9 +48,15 @@ export function SharedRecipeView({ token }: SharedRecipeViewProps) {
       return;
     }
 
-    const remixed = await remixRecipeFromShareToken(token, user.id);
+    let remixed;
+    try {
+      remixed = await remixRecipeFromShareToken(token, user.id);
+    } catch (error) {
+      setMessage(`Remix failed: ${errorMessage(error)}`);
+      return;
+    }
     if (!remixed) {
-      setMessage("Remix failed.");
+      setMessage("Remix failed: this share link no longer works.");
       return;
     }
 

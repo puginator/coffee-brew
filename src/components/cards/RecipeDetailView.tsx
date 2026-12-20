@@ -1,5 +1,6 @@
 "use client";
 
+import { errorMessage } from "@/lib/errors";
 import { useEffect, useMemo, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
@@ -52,8 +53,12 @@ export function RecipeDetailView({ slug }: RecipeDetailViewProps) {
       return;
     }
 
-    const remixed = await remixRecipe(recipe, user.id);
-    router.push(`/studio/${remixed.id}/edit`);
+    try {
+      const remixed = await remixRecipe(recipe, user.id);
+      router.push(`/studio/${remixed.id}/edit`);
+    } catch (error) {
+      setMessage(`Remix failed: ${errorMessage(error)}`);
+    }
   }
 
   async function handlePublishAndShare() {

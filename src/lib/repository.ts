@@ -9,7 +9,7 @@ import {
   saveShareLinks,
 } from "@/lib/data/local-storage";
 import { isConvexConfigured } from "@/lib/config";
-import { convexMutation, convexQuery } from "@/lib/convex/client";
+import { convexMutation, convexMutationOrThrow, convexQuery } from "@/lib/convex/client";
 import { recipeSchema } from "@/lib/schemas";
 import type { Recipe, RecipeVersion, ShareLink } from "@/lib/types";
 
@@ -98,14 +98,11 @@ export async function saveRecipeDraft(recipe: Recipe, ownerId: string): Promise<
   const normalized = normalizeRecipe({ ...recipe, ownerId });
 
   if (isConvexConfigured) {
-    const saved = await convexMutation<Recipe | null>("recipes:saveRecipeDraft", {
+    const saved = await convexMutationOrThrow<Recipe>("recipes:saveRecipeDraft", {
       recipe: normalized,
       ownerId,
     });
-
-    if (saved) {
-      return normalizeRecipe(saved);
-    }
+    return normalizeRecipe(saved);
   }
 
   const custom = loadCustomRecipes();
@@ -126,9 +123,7 @@ export async function publishRecipe(recipeId: string, ownerId: string): Promise<
       ownerId,
     });
 
-    if (published) {
-      return normalizeRecipe(published);
-    }
+    return published ? normalizeRecipe(published) : null;
   }
 
   const recipe = await getRecipeById(recipeId);
@@ -153,9 +148,7 @@ export async function createOrGetShareLink(
       ownerId,
     });
 
-    if (link) {
-      return link;
-    }
+    return link;
   }
 
   const allShares = loadShareLinks();
@@ -181,12 +174,9 @@ export async function createOrGetShareLink(
   return shareLink;
 }
 
-export async function revokeShareLink(token: string, ownerId: string): Promise<void> {
+export async function revokeShareLink(token: string, ownerId: string): Promise<boolean> {
   if (isConvexConfigured) {
-    const revoked = await convexMutation<boolean>("shares:revokeShareLink", { token, ownerId });
-    if (revoked) {
-      return;
-    }
+    return Boolean(await convexMutation<boolean>("shares:revokeShareLink", { token, ownerId }));
   }
 
   const updated = loadShareLinks().map((link) =>
@@ -196,6 +186,7 @@ export async function revokeShareLink(token: string, ownerId: string): Promise<v
   );
 
   saveShareLinks(updated);
+  return true;
 }
 
 export async function getRecipeByShareToken(token: string): Promise<Recipe | null> {

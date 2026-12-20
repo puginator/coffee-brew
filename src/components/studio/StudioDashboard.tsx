@@ -1,5 +1,6 @@
 "use client";
 
+
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { AuthGate } from "@/components/auth/AuthGate";
@@ -118,8 +119,8 @@ export function StudioDashboard() {
                     setMessage("No active share link to revoke.");
                     return;
                   }
-                  await revokeShareLink(link.token, user.id);
-                  setMessage("Share link revoked.");
+                  const revoked = await revokeShareLink(link.token, user.id);
+                  setMessage(revoked ? "Share link revoked." : "Revoke failed. Try again.");
                 }}
               >
                 Revoke Share

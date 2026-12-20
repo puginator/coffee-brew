@@ -1,6 +1,7 @@
 "use client";
 
 import { ConvexHttpClient } from "convex/browser";
+import { ConvexError } from "convex/values";
 import { appConfig, isConvexConfigured } from "@/lib/config";
 
 let browserClient: ConvexHttpClient | null = null;
@@ -59,18 +60,33 @@ export async function convexQuery<T>(name: string, args: Record<string, unknown>
   }
 }
 
-export async function convexMutation<T>(
+// Throws an Error whose message is safe to show the user.
+export async function convexMutationOrThrow<T>(
   name: string,
   args: Record<string, unknown> = {},
-): Promise<T | null> {
+): Promise<T> {
   const client = getBrowserConvexClient();
   if (!client) {
-    return null;
+    throw new Error("The server isn't configured.");
   }
 
   try {
     await refreshClientAuth();
     return (await client.mutation(name as never, args as never)) as T;
+  } catch (error) {
+    if (error instanceof ConvexError && typeof error.data === "string") {
+      throw new Error(error.data);
+    }
+    throw new Error("Couldn't reach the server. Your changes weren't saved.");
+  }
+}
+
+export async function convexMutation<T>(
+  name: string,
+  args: Record<string, unknown> = {},
+): Promise<T | null> {
+  try {
+    return await convexMutationOrThrow<T>(name, args);
   } catch {
     return null;
   }

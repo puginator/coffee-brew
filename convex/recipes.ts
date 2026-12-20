@@ -1,5 +1,5 @@
 import { mutationGeneric as mutation, queryGeneric as query } from "convex/server";
-import { v } from "convex/values";
+import { ConvexError, v } from "convex/values";
 import { getAuthUserId } from "@convex-dev/auth/server";
 
 interface RecipeLike {
@@ -118,7 +118,7 @@ export const saveRecipeDraft = mutation({
   handler: async (ctx, args) => {
     const subject = await getSubject(ctx);
     if (!subject || subject !== args.ownerId) {
-      return null;
+      throw new ConvexError("You're signed out. Sign in again to save.");
     }
 
     const incoming = args.recipe as RecipeLike;
@@ -129,7 +129,7 @@ export const saveRecipeDraft = mutation({
       .unique();
 
     if (existing && existing.ownerId !== subject) {
-      return null;
+      throw new ConvexError("You can only edit your own recipes.");
     }
 
     const slugOwner = await ctx.db
@@ -137,7 +137,7 @@ export const saveRecipeDraft = mutation({
       .withIndex("by_slug", (q) => q.eq("slug", incoming.slug))
       .first();
     if (slugOwner && slugOwner.recipeId !== incoming.id) {
-      return null;
+      throw new ConvexError(`The slug "${incoming.slug}" is already taken. Choose a different one.`);
     }
 
     const now = toIsoNow();
