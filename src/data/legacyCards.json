@@ -148,17 +148,17 @@
     "name": "Fellow Stagg",
     "image": "./assets/images/FellowStagg.png",
     "grind": "Medium-Fine",
-    "recipe": "320g Water / 20g Coffee / Fellow Stagg Kettle / Pour-Over Dripper / Paper Filter / Scale / Timer",
+    "recipe": "320g Water / 20g Coffee / Fellow Stagg XF Dripper / Stagg Paper Filter / Gooseneck Kettle / Scale / Timer",
     "instructions": {
-      "1": "Heat water to 205°F in the Stagg kettle",
-      "2": "Rinse the filter with hot water and discard it",
-      "3": "Grind coffee medium-fine and add it to the dripper",
+      "1": "Heat water to 205°F",
+      "2": "Place a filter in the Stagg dripper, rinse it with hot water, and discard the rinse",
+      "3": "Grind coffee medium-fine and add it to the dripper, then level the bed",
       "4": "Pour to 60g and let it bloom for 45 seconds",
       "5": "Pour slowly in small circles to 200g",
-      "6": "Pour to 320g with a slow, steady stream from the gooseneck",
+      "6": "Pour to 320g, keeping the water level steady in the tall dripper",
       "7": "Total brew time should be between 3:00 - 3:30"
     },
-    "quote": "A steady gooseneck pour is half the recipe."
+    "quote": "Double walls hold the heat; the flat bed keeps the extraction even."
   },
   {
     "name": "Espresso",
