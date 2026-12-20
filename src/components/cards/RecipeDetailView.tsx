@@ -9,7 +9,7 @@ import {
   createOrGetShareLink,
   getRecipeBySlug,
   remixRecipe,
-  saveRecipeDraft,
+  publishRecipe,
 } from "@/lib/repository";
 import { formatSeconds } from "@/lib/brew/format";
 import styles from "@/styles/cards.module.css";
@@ -62,7 +62,11 @@ export function RecipeDetailView({ slug }: RecipeDetailViewProps) {
       return;
     }
 
-    const published = await saveRecipeDraft({ ...recipe, isPublic: true }, user.id);
+    const published = await publishRecipe(recipe.id, user.id);
+    if (!published) {
+      setMessage("Publishing failed.");
+      return;
+    }
     const link = await createOrGetShareLink(published.id, user.id);
     if (!link) {
       setMessage("Share link creation failed.");

@@ -2,13 +2,13 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { SignInButton, UserButton } from "@clerk/nextjs";
+import { GoogleSignInButton } from "@/components/auth/GoogleSignInButton";
 import { useAuthState } from "@/components/auth/useAuthState";
 import styles from "@/styles/form.module.css";
 import shell from "@/styles/shell.module.css";
 
 export default function ProfilePage() {
-  const { user, signOut, isConvexEnabled, isClerkEnabled, isLoading } = useAuthState();
+  const { user, signOut, isConvexEnabled, isLoading } = useAuthState();
   const [message, setMessage] = useState("");
 
   if (isLoading) {
@@ -26,7 +26,6 @@ export default function ProfilePage() {
           <p>
             Signed in as <strong>{user.email}</strong>
           </p>
-          <p>User ID: {user.id}</p>
           <div className={styles.row}>
             <button
               type="button"
@@ -36,24 +35,17 @@ export default function ProfilePage() {
             >
               Sign Out
             </button>
-            {isClerkEnabled ? <UserButton /> : null}
             <Link href="/studio">Go to Studio</Link>
           </div>
         </>
       ) : (
         <>
           <p>
-            {isConvexEnabled && isClerkEnabled
-              ? "Sign in with Clerk."
-              : isConvexEnabled
-              ? "Authentication provider is not configured."
+            {isConvexEnabled
+              ? "Sign in to save, publish, and share your brew cards."
               : "Convex is not configured. Local mode is enabled."}
           </p>
-          {isConvexEnabled && isClerkEnabled ? (
-            <SignInButton mode="modal">
-              <button type="button">Sign In</button>
-            </SignInButton>
-          ) : null}
+          {isConvexEnabled ? <GoogleSignInButton /> : null}
         </>
       )}
       {message ? <p className={shell.bannerInfo}>{message}</p> : null}

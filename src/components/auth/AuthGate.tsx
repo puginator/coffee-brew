@@ -1,6 +1,6 @@
 "use client";
 
-import { SignInButton } from "@clerk/nextjs";
+import { GoogleSignInButton } from "@/components/auth/GoogleSignInButton";
 import { useAuthState } from "@/components/auth/useAuthState";
 import styles from "@/styles/form.module.css";
 
@@ -10,7 +10,7 @@ interface AuthGateProps {
 }
 
 export function AuthGate({ title, subtitle }: AuthGateProps) {
-  const { user, isLoading, isConvexEnabled, isClerkEnabled } = useAuthState();
+  const { user, isLoading, isConvexEnabled } = useAuthState();
 
   if (isLoading) {
     return <p className={styles.message}>Loading authentication...</p>;
@@ -36,13 +36,7 @@ export function AuthGate({ title, subtitle }: AuthGateProps) {
     <section className={styles.authCard}>
       <h2>{title}</h2>
       <p>{subtitle}</p>
-      {isClerkEnabled ? (
-        <SignInButton mode="modal">
-          <button type="button">Sign In</button>
-        </SignInButton>
-      ) : (
-        <p className={styles.message}>Authentication provider is not configured.</p>
-      )}
+      <GoogleSignInButton />
     </section>
   );
 }

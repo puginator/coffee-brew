@@ -1,8 +1,10 @@
 "use client";
 
 import { useEffect, useMemo } from "react";
-import { useAuth, useUser } from "@clerk/nextjs";
-import { isClerkConfigured, isConvexConfigured } from "@/lib/config";
+import { useConvexAuth, useQuery } from "convex/react";
+import { useAuthActions, useAuthToken } from "@convex-dev/auth/react";
+import { api } from "../../../convex/_generated/api";
+import { isConvexConfigured } from "@/lib/config";
 import { setConvexTokenProvider } from "@/lib/convex/client";
 import type { UserProfile } from "@/lib/types";
 
@@ -16,7 +18,6 @@ interface AuthState {
   session: SessionState | null;
   isLoading: boolean;
   isConvexEnabled: boolean;
-  isClerkEnabled: boolean;
   signOut: () => Promise<void>;
 }
 
@@ -25,78 +26,51 @@ const localUser: UserProfile = {
   email: "local@coffeebrew.dev",
 };
 
+// No Convex URL: a single local author, data kept in localStorage.
 function useLocalAuthState(): AuthState {
   return {
     user: localUser,
     session: { userId: localUser.id, email: localUser.email },
     isLoading: false,
-    isConvexEnabled: isConvexConfigured,
-    isClerkEnabled: false,
+    isConvexEnabled: false,
     signOut: async () => {},
   };
 }
 
-function useClerkAuthState(): AuthState {
-  const { isLoaded, isSignedIn, userId, getToken, signOut } = useAuth();
-  const { user, isLoaded: isUserLoaded } = useUser();
+function useConvexAuthState(): AuthState {
+  const { isLoading, isAuthenticated } = useConvexAuth();
+  const token = useAuthToken();
+  const viewer = useQuery(api.users.viewer, isAuthenticated ? {} : "skip");
+  const { signOut } = useAuthActions();
 
+  // The repository uses a ConvexHttpClient; hand it the current access token.
   useEffect(() => {
-    if (!isLoaded) {
-      return;
-    }
+    setConvexTokenProvider(token ? async () => token : null);
+  }, [token]);
 
-    if (!isSignedIn) {
-      setConvexTokenProvider(null);
-      return;
-    }
-
-    setConvexTokenProvider(() => getToken({ template: "convex" }));
-
-    return () => {
-      setConvexTokenProvider(null);
-    };
-  }, [getToken, isLoaded, isSignedIn]);
-
-  const value = useMemo<AuthState>(() => {
-    const ready = isLoaded && isUserLoaded;
-
-    if (!ready || !isSignedIn || !userId) {
+  return useMemo<AuthState>(() => {
+    if (!isAuthenticated || !viewer) {
       return {
         user: null,
         session: null,
-        isLoading: !ready,
-        isConvexEnabled: isConvexConfigured,
-        isClerkEnabled: true,
-        signOut: async () => {
-          await signOut();
-        },
+        isLoading: isLoading || (isAuthenticated && viewer === undefined),
+        isConvexEnabled: true,
+        signOut,
       };
     }
 
-    const email = user?.primaryEmailAddress?.emailAddress ?? "unknown@coffee.dev";
-
+    const email = viewer.email ?? viewer.name ?? "Google account";
     return {
-      user: {
-        id: userId,
-        email,
-      },
-      session: {
-        userId,
-        email,
-      },
+      user: { id: viewer.id, email },
+      session: { userId: viewer.id, email },
       isLoading: false,
-      isConvexEnabled: isConvexConfigured,
-      isClerkEnabled: true,
-      signOut: async () => {
-        await signOut();
-      },
+      isConvexEnabled: true,
+      signOut,
     };
-  }, [isLoaded, isSignedIn, isUserLoaded, signOut, user, userId]);
-
-  return value;
+  }, [isAuthenticated, isLoading, signOut, viewer]);
 }
 
-const useAuthStateImpl = isClerkConfigured ? useClerkAuthState : useLocalAuthState;
+const useAuthStateImpl = isConvexConfigured ? useConvexAuthState : useLocalAuthState;
 
 export function useAuthState(): AuthState {
   return useAuthStateImpl();

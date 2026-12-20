@@ -8,7 +8,7 @@ import {
   saveCustomRecipes,
   saveShareLinks,
 } from "@/lib/data/local-storage";
-import { isClerkConfigured, isConvexConfigured } from "@/lib/config";
+import { isConvexConfigured } from "@/lib/config";
 import { convexMutation, convexQuery } from "@/lib/convex/client";
 import { recipeSchema } from "@/lib/schemas";
 import type { Recipe, RecipeVersion, ShareLink } from "@/lib/types";
@@ -57,7 +57,7 @@ export async function listPublicRecipes(): Promise<Recipe[]> {
 }
 
 export async function listRecipesByOwner(ownerId: string): Promise<Recipe[]> {
-  if (isConvexConfigured && isClerkConfigured) {
+  if (isConvexConfigured) {
     const data = await convexQuery<Recipe[]>("recipes:listRecipesByOwner", { ownerId });
     if (data) {
       return data;
@@ -68,6 +68,10 @@ export async function listRecipesByOwner(ownerId: string): Promise<Recipe[]> {
 }
 
 export async function getRecipeBySlug(slug: string): Promise<Recipe | null> {
+  // Built-in cards win, so a user recipe can't take over a seed slug.
+  const seed = seedRecipes.find((recipe) => recipe.slug === slug);
+  if (seed) return seed;
+
   if (isConvexConfigured) {
     const data = await convexQuery<Recipe | null>("recipes:getRecipeBySlug", { slug });
     if (data) {
@@ -93,7 +97,7 @@ export async function getRecipeById(id: string): Promise<Recipe | null> {
 export async function saveRecipeDraft(recipe: Recipe, ownerId: string): Promise<Recipe> {
   const normalized = normalizeRecipe({ ...recipe, ownerId });
 
-  if (isConvexConfigured && isClerkConfigured) {
+  if (isConvexConfigured) {
     const saved = await convexMutation<Recipe | null>("recipes:saveRecipeDraft", {
       recipe: normalized,
       ownerId,
@@ -116,7 +120,7 @@ export async function saveRecipeDraft(recipe: Recipe, ownerId: string): Promise<
 }
 
 export async function publishRecipe(recipeId: string, ownerId: string): Promise<Recipe | null> {
-  if (isConvexConfigured && isClerkConfigured) {
+  if (isConvexConfigured) {
     const published = await convexMutation<Recipe | null>("recipes:publishRecipe", {
       recipeId,
       ownerId,
@@ -143,7 +147,7 @@ export async function createOrGetShareLink(
   recipeId: string,
   ownerId: string,
 ): Promise<ShareLink | null> {
-  if (isConvexConfigured && isClerkConfigured) {
+  if (isConvexConfigured) {
     const link = await convexMutation<ShareLink | null>("shares:createOrGetShareLink", {
       recipeId,
       ownerId,
@@ -178,7 +182,7 @@ export async function createOrGetShareLink(
 }
 
 export async function revokeShareLink(token: string, ownerId: string): Promise<void> {
-  if (isConvexConfigured && isClerkConfigured) {
+  if (isConvexConfigured) {
     const revoked = await convexMutation<boolean>("shares:revokeShareLink", { token, ownerId });
     if (revoked) {
       return;

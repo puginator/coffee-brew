@@ -1,11 +1,6 @@
 import { mutationGeneric as mutation, queryGeneric as query } from "convex/server";
 import { v } from "convex/values";
-
-interface AuthLike {
-  auth: {
-    getUserIdentity: () => Promise<{ subject: string } | null>;
-  };
-}
+import { getAuthUserId } from "@convex-dev/auth/server";
 
 function toIsoNow(): string {
   return new Date().toISOString();
@@ -13,9 +8,12 @@ function toIsoNow(): string {
 
 function randomString(length: number): string {
   const chars = "abcdefghijklmnopqrstuvwxyz0123456789";
+  // 252 is the largest multiple of 36 below 256: rejecting bytes above it avoids modulo bias.
   let out = "";
-  for (let i = 0; i < length; i += 1) {
-    out += chars[Math.floor(Math.random() * chars.length)];
+  while (out.length < length) {
+    for (const byte of crypto.getRandomValues(new Uint8Array(length))) {
+      if (byte < 252 && out.length < length) out += chars[byte % 36];
+    }
   }
   return out;
 }
@@ -24,9 +22,9 @@ function randomId(prefix: string): string {
   return `${prefix}-${randomString(12)}`;
 }
 
-async function getSubject(ctx: AuthLike): Promise<string | null> {
-  const identity = await ctx.auth.getUserIdentity();
-  return identity?.subject ?? null;
+// Convex Auth's identity subject is "userId|sessionId"; ownership must use the stable user id.
+async function getSubject(ctx: Parameters<typeof getAuthUserId>[0]): Promise<string | null> {
+  return (await getAuthUserId(ctx)) as string | null;
 }
 
 export const createOrGetShareLink = mutation({
@@ -65,7 +63,7 @@ export const createOrGetShareLink = mutation({
 
     let token: string | null = null;
     for (let attempt = 0; attempt < 10; attempt += 1) {
-      const candidate = randomString(10);
+      const candidate = randomString(24); // ~124 bits: share tokens are capability URLs
       const existing = await ctx.db
         .query("shareLinks")
         .withIndex("by_token", (q) => q.eq("token", candidate))

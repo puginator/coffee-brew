@@ -8,10 +8,11 @@
  * @module
  */
 
+import type * as auth from "../auth.js";
 import type * as files from "../files.js";
-import type * as migrations from "../migrations.js";
 import type * as recipes from "../recipes.js";
 import type * as shares from "../shares.js";
+import type * as users from "../users.js";
 
 import type {
   ApiFromModules,
@@ -20,10 +21,11 @@ import type {
 } from "convex/server";
 
 declare const fullApi: ApiFromModules<{
+  auth: typeof auth;
   files: typeof files;
-  migrations: typeof migrations;
   recipes: typeof recipes;
   shares: typeof shares;
+  users: typeof users;
 }>;
 
 /**
@@ -52,4 +54,7 @@ export declare const internal: FilterApi<
   FunctionReference<any, "internal">
 >;
 
-export declare const components: {};
+export declare const components: {
+  auth: import("@convex-dev/auth/_generated/component.js").ComponentApi<"auth">;
+  authGoogle: import("@convex-dev/auth/components/google/_generated/component.js").ComponentApi<"authGoogle">;
+};

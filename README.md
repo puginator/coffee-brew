@@ -1,4 +1,4 @@
-# Coffee Brew Lab (Next.js + Convex + Clerk)
+# Coffee Brew Lab (Next.js + Convex)
 
 Coffee Brew Lab is a Next.js app for creating, publishing, sharing, remixing, and brewing step-by-step coffee recipes.
 
@@ -6,7 +6,7 @@ Coffee Brew Lab is a Next.js app for creating, publishing, sharing, remixing, an
 
 - Frontend: Next.js (App Router), React, TypeScript
 - Backend: Convex
-- Auth: Clerk (JWT template `convex`)
+- Auth: Convex Auth v2, Google sign-in
 - File storage: Convex storage
 - Testing: Vitest + Playwright
 
@@ -20,133 +20,38 @@ Coffee Brew Lab is a Next.js app for creating, publishing, sharing, remixing, an
 - `npm run test:e2e`: Playwright end-to-end tests
 - `npm run convex:dev`: run Convex dev deployment/codegen
 - `npm run convex:deploy`: deploy Convex functions
-- `npm run migrate:supabase`: import Supabase data into Convex
 
 ## Environment Setup
 
-Copy `.env.example` to `.env.local`:
-
 ```bash
 cp .env.example .env.local
+npm run convex:dev   # writes NEXT_PUBLIC_CONVEX_URL to .env.local
 ```
 
-### Required for Convex app mode
+Leave `NEXT_PUBLIC_CONVEX_URL` empty to run in local-only mode: one local author, recipes kept in localStorage, no sign-in.
 
-- `NEXT_PUBLIC_APP_URL`
-- `NEXT_PUBLIC_CONVEX_URL`
+## Google Sign-In Setup
 
-### Required for Clerk hosted auth mode
-
-- `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`
-- `CLERK_SECRET_KEY`
-- `CLERK_JWT_ISSUER_DOMAIN`
-
-### Required only for Supabase import
-
-- `SUPABASE_URL`
-- `SUPABASE_SECRET_KEY`
-- `MIGRATION_SECRET`
-
-Optional:
-
-- `SUPABASE_TO_CLERK_MAP` (JSON map of Supabase user IDs to Clerk user IDs)
-- `MIGRATION_FORCE_PUBLIC_FOR_UNMAPPED_OWNERS` (`true`/`false`)
-
-## Clerk + Convex Auth Configuration
-
-1. Create a Clerk JWT template named `convex`.
-2. Set audience/application ID to `convex` in Clerk template.
-3. Set `CLERK_JWT_ISSUER_DOMAIN` in `.env.local`.
-4. Set Convex server env vars:
+1. In Google Cloud Console, create an OAuth client ID (type: Web application).
+2. Authorized redirect URI: `<CONVEX_SITE_URL>/oauth/google/callback`
+   - Get the site URL with `npx convex env get CONVEX_SITE_URL`
+   - Local dev: `http://127.0.0.1:3211/oauth/google/callback`
+3. Set the credentials and the app origins sign-in may return to:
 
 ```bash
-npx convex env set CLERK_JWT_ISSUER_DOMAIN "https://your-issuer-domain"
-npx convex env set MIGRATION_SECRET "your-secret"
+npx convex env set AUTH_GOOGLE_CLIENT_ID <client id>
+npx convex env set AUTH_GOOGLE_CLIENT_SECRET <client secret>
+npx convex env set SITE_URLS http://localhost:3000,https://your-production-domain
 ```
 
-5. Start Convex:
+Convex refuses to deploy until both Google variables are set (any value works until you have real ones).
 
-```bash
-npm run convex:dev
-```
-
-## Local Dev Modes
-
-### Mode A: Local fallback mode (no Clerk)
-
-Use this for quick local UI testing without hosted auth.
-
-1. Set `NEXT_PUBLIC_CONVEX_URL`.
-2. Leave Clerk keys empty.
-3. Run:
+## Local Dev
 
 ```bash
 npm run convex:dev
 npm run dev
 ```
-
-Behavior:
-
-- App uses local author identity.
-- Owner-scoped writes use localStorage fallback.
-- Public reads can still come from Convex.
-
-### Mode B: Full hosted mode (Clerk + Convex)
-
-Use this for production-like behavior.
-
-1. Set Convex and Clerk env vars.
-2. Ensure Clerk JWT template `convex` exists.
-3. Run:
-
-```bash
-npm run convex:dev
-npm run dev
-```
-
-Behavior:
-
-- Auth uses Clerk session.
-- Convex mutations enforce ownership via `ctx.auth.getUserIdentity()`.
-- Uploads use Convex file storage.
-
-## Supabase -> Convex Migration
-
-### 1. Prepare mapping (recommended)
-
-If you want old owner data editable by current Clerk users, map Supabase user IDs to Clerk user IDs.
-
-Example `SUPABASE_TO_CLERK_MAP`:
-
-```json
-{"11111111-1111-1111-1111-111111111111":"user_2abcXYZ"}
-```
-
-### 2. Dry run
-
-```bash
-npm run migrate:supabase -- --dry-run
-```
-
-This validates Supabase reads and conversion without writing to Convex.
-
-### 3. Execute import
-
-```bash
-npm run migrate:supabase
-```
-
-What gets imported:
-
-- `recipes`
-- `recipe_versions`
-- `recipe_steps`
-- `share_links`
-
-Safety:
-
-- Upserts by recipe ID and share token.
-- Protected by `MIGRATION_SECRET` checked inside Convex migration mutations.
 
 ## Testing Guide (Detailed)
 
@@ -184,13 +89,12 @@ Expected:
 Preconditions:
 
 - Convex running (`npm run convex:dev`)
-- Clerk keys set
-- Clerk JWT template `convex` configured
+- Google sign-in configured (see above)
 
 Steps:
 
 1. Open `/profile`.
-2. Click `Sign In` and authenticate with Clerk.
+2. Click `Sign in with Google`.
 3. Go to `/studio/new`.
 4. Edit title/slug, add at least one step, click `Save Draft`.
 5. Click `Publish + Copy Share URL`.
@@ -212,8 +116,7 @@ Expected outcomes:
 
 Preconditions:
 
-- Convex URL set
-- Clerk keys not set
+- `NEXT_PUBLIC_CONVEX_URL` empty
 
 Steps:
 
@@ -231,8 +134,8 @@ Expected:
 
 - Convex schema: `convex/schema.ts`
 - Convex auth config: `convex/auth.config.ts`
-- Convex functions: `convex/recipes.ts`, `convex/shares.ts`, `convex/files.ts`, `convex/migrations.ts`
+- Convex functions: `convex/recipes.ts`, `convex/shares.ts`, `convex/files.ts`, `convex/users.ts`
+- Convex Auth: `convex/convex.config.ts`, `convex/auth.ts`, `src/lib/serverAuth.ts`, `src/lib/convexAuth.tsx`, `src/proxy.ts`, `src/app/auth/*`
 - Data layer: `src/lib/repository.ts`
 - Convex client wrapper: `src/lib/convex/client.ts`
 - Auth hook: `src/components/auth/useAuthState.ts`
-- Supabase import script: `scripts/migrate-supabase-to-convex.mjs`

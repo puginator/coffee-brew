@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ClerkProvider } from "@clerk/nextjs";
+import { Suspense } from "react";
+import { ConvexAuthNextjsServerProvider } from "@/lib/convexAuth";
 import "@fontsource/bungee";
 import "@fontsource/source-sans-3/400.css";
 import "@fontsource/source-sans-3/500.css";
@@ -32,11 +33,19 @@ export default function RootLayout({
     </>
   );
 
-  const isClerkEnabled = Boolean(process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY);
+  const isConvexEnabled = Boolean(process.env.NEXT_PUBLIC_CONVEX_URL);
 
   return (
     <html lang="en">
-      <body>{isClerkEnabled ? <ClerkProvider>{appShell}</ClerkProvider> : appShell}</body>
+      <body>
+        {isConvexEnabled ? (
+          <Suspense>
+            <ConvexAuthNextjsServerProvider>{appShell}</ConvexAuthNextjsServerProvider>
+          </Suspense>
+        ) : (
+          appShell
+        )}
+      </body>
     </html>
   );
 }

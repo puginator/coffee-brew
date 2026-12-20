@@ -1,14 +1,6 @@
 import type { AuthConfig } from "convex/server";
-
-const clerkIssuerDomain = process.env.CLERK_JWT_ISSUER_DOMAIN;
+import { convexAuthProvider } from "@convex-dev/auth/server";
 
 export default {
-  providers: clerkIssuerDomain
-    ? [
-        {
-          domain: clerkIssuerDomain,
-          applicationID: "convex",
-        },
-      ]
-    : [],
+  providers: [convexAuthProvider()],
 } satisfies AuthConfig;

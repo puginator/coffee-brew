@@ -54,6 +54,11 @@ const recipeValidator = v.object({
 });
 
 export default defineSchema({
+  users: defineTable({
+    email: v.optional(v.string()),
+    name: v.optional(v.string()),
+  }),
+
   recipes: defineTable({
     recipeId: v.string(),
     ownerId: v.union(v.string(), v.null()),

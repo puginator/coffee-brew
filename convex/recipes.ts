@@ -1,5 +1,6 @@
 import { mutationGeneric as mutation, queryGeneric as query } from "convex/server";
 import { v } from "convex/values";
+import { getAuthUserId } from "@convex-dev/auth/server";
 
 interface RecipeLike {
   id: string;
@@ -19,12 +20,6 @@ interface RecipeLike {
   updatedAt: string;
 }
 
-interface AuthLike {
-  auth: {
-    getUserIdentity: () => Promise<{ subject: string } | null>;
-  };
-}
-
 function toIsoNow(): string {
   return new Date().toISOString();
 }
@@ -33,9 +28,9 @@ function byUpdatedDesc<T extends { updatedAt: string }>(items: T[]): T[] {
   return [...items].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
 }
 
-async function getSubject(ctx: AuthLike): Promise<string | null> {
-  const identity = await ctx.auth.getUserIdentity();
-  return identity?.subject ?? null;
+// Convex Auth's identity subject is "userId|sessionId"; ownership must use the stable user id.
+async function getSubject(ctx: Parameters<typeof getAuthUserId>[0]): Promise<string | null> {
+  return (await getAuthUserId(ctx)) as string | null;
 }
 
 export const listPublicRecipes = query({
@@ -137,10 +132,20 @@ export const saveRecipeDraft = mutation({
       return null;
     }
 
+    const slugOwner = await ctx.db
+      .query("recipes")
+      .withIndex("by_slug", (q) => q.eq("slug", incoming.slug))
+      .first();
+    if (slugOwner && slugOwner.recipeId !== incoming.id) {
+      return null;
+    }
+
     const now = toIsoNow();
     const recipe: RecipeLike = {
       ...incoming,
       ownerId: subject,
+      // Visibility only changes through publishRecipe.
+      isPublic: existing?.isPublic ?? false,
       createdAt: existing?.recipe.createdAt ?? incoming.createdAt ?? now,
       updatedAt: now,
     };
