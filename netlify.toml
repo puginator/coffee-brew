@@ -1,6 +1,11 @@
 [build]
+  # Previews have no Convex deploy key, so they build in local-only mode.
   command = "npm run build"
   publish = ".next"
+
+[context.production]
+  # Push Convex functions first; it sets NEXT_PUBLIC_CONVEX_URL for the Next build.
+  command = "npx convex deploy --cmd 'npm run build'"
 
 [build.environment]
   NODE_VERSION = "20.18.0"
