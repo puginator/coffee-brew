@@ -9,7 +9,7 @@ import {
   createOrGetShareLink,
   listRecipesByOwner,
   publishRecipe,
-  revokeShareLink,
+  revokeShareLinks,
 } from "@/lib/repository";
 import shell from "@/styles/shell.module.css";
 import studio from "@/styles/studio.module.css";
@@ -114,13 +114,14 @@ export function StudioDashboard() {
                 type="button"
                 className={studio.toolbarGhost}
                 onClick={async () => {
-                  const link = await createOrGetShareLink(recipe.id, user.id);
-                  if (!link) {
-                    setMessage("No active share link to revoke.");
-                    return;
-                  }
-                  const revoked = await revokeShareLink(link.token, user.id);
-                  setMessage(revoked ? "Share link revoked." : "Revoke failed. Try again.");
+                  const revoked = await revokeShareLinks(recipe.id, user.id);
+                  setMessage(
+                    revoked === null
+                      ? "Revoke failed. Try again."
+                      : revoked > 0
+                        ? "Share link revoked."
+                        : "No active share link to revoke.",
+                  );
                 }}
               >
                 Revoke Share

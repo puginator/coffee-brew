@@ -94,28 +94,30 @@ export const createOrGetShareLink = mutation({
   },
 });
 
-export const revokeShareLink = mutation({
+// Revokes every active link the owner has for a recipe; returns how many were revoked.
+export const revokeShareLinks = mutation({
   args: {
-    token: v.string(),
+    recipeId: v.string(),
     ownerId: v.string(),
   },
   handler: async (ctx, args) => {
     const subject = await getSubject(ctx);
     if (!subject || subject !== args.ownerId) {
-      return false;
+      return null;
     }
 
-    const existing = await ctx.db
-      .query("shareLinks")
-      .withIndex("by_token", (q) => q.eq("token", args.token))
-      .unique();
+    const active = (
+      await ctx.db
+        .query("shareLinks")
+        .withIndex("by_recipe", (q) => q.eq("recipeId", args.recipeId))
+        .collect()
+    ).filter((link) => link.createdBy === subject && link.revokedAt === null);
 
-    if (!existing || existing.createdBy !== subject || existing.revokedAt) {
-      return false;
+    const now = toIsoNow();
+    for (const link of active) {
+      await ctx.db.patch(link._id, { revokedAt: now });
     }
-
-    await ctx.db.patch(existing._id, { revokedAt: toIsoNow() });
-    return true;
+    return active.length;
   },
 });
 

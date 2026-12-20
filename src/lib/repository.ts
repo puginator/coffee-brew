@@ -174,19 +174,22 @@ export async function createOrGetShareLink(
   return shareLink;
 }
 
-export async function revokeShareLink(token: string, ownerId: string): Promise<boolean> {
+// Returns how many links were revoked, or null if the server refused or failed.
+export async function revokeShareLinks(recipeId: string, ownerId: string): Promise<number | null> {
   if (isConvexConfigured) {
-    return Boolean(await convexMutation<boolean>("shares:revokeShareLink", { token, ownerId }));
+    return convexMutation<number>("shares:revokeShareLinks", { recipeId, ownerId });
   }
 
-  const updated = loadShareLinks().map((link) =>
-    link.token === token && link.createdBy === ownerId
-      ? { ...link, revokedAt: new Date().toISOString() }
-      : link,
-  );
+  const now = new Date().toISOString();
+  let count = 0;
+  const updated = loadShareLinks().map((link) => {
+    if (link.recipeId !== recipeId || link.createdBy !== ownerId || link.revokedAt) return link;
+    count += 1;
+    return { ...link, revokedAt: now };
+  });
 
   saveShareLinks(updated);
-  return true;
+  return count;
 }
 
 export async function getRecipeByShareToken(token: string): Promise<Recipe | null> {
