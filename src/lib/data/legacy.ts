@@ -8,6 +8,7 @@ interface LegacyCard {
   recipe: string;
   instructions: Record<string, string>;
   quote: string;
+  grind?: string;
 }
 
 const imageByBrewer: Record<string, string> = {
@@ -18,6 +19,11 @@ const imageByBrewer: Record<string, string> = {
   "Kalita Wave": "/assets/images/KalitaWave.png",
   "Hario V60": "/assets/images/HarioV60.png",
   "Coffee Brewer": "/assets/images/MrCoffee.png",
+  "Moka Pot": "/assets/images/MokaPot.png",
+  "Hario Switch": "/assets/images/HarioSwitch.png",
+  "Fellow Aiden": "/assets/images/FellowAiden.png",
+  "Fellow Stagg": "/assets/images/FellowStagg.png",
+  Espresso: "/assets/images/Espresso.png",
 };
 
 function slugify(input: string): string {
@@ -147,7 +153,7 @@ function buildVersion(recipeId: string, card: LegacyCard): RecipeVersion {
     baseWaterGrams: parseWater(card.recipe),
     baseDoseGrams: parseDose(card.recipe),
     targetTempC,
-    grindLabel: "Medium",
+    grindLabel: card.grind ?? "Medium",
     notes: card.recipe,
     equipment,
     steps: buildSteps(recipeId, versionId, card.instructions),
@@ -197,6 +203,11 @@ export const presetImageOptions = [
   "/assets/images/KalitaWave.png",
   "/assets/images/HarioV60.png",
   "/assets/images/MrCoffee.png",
+  "/assets/images/MokaPot.png",
+  "/assets/images/HarioSwitch.png",
+  "/assets/images/FellowAiden.png",
+  "/assets/images/FellowStagg.png",
+  "/assets/images/Espresso.png",
 ];
 
 export function createBlankRecipe(ownerId: string): Recipe {
