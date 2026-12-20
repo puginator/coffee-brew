@@ -15,7 +15,7 @@ import {
   publishRecipe,
   saveRecipeDraft,
 } from "@/lib/repository";
-import { getBrowserSupabaseClient } from "@/lib/supabase/client";
+import { convexMutation, convexQuery } from "@/lib/convex/client";
 import styles from "@/styles/form.module.css";
 import shell from "@/styles/shell.module.css";
 import studio from "@/styles/studio.module.css";
@@ -41,7 +41,7 @@ function reorderSteps(steps: RecipeStep[]): RecipeStep[] {
 
 export function RecipeEditor({ recipeId, createMode = false }: RecipeEditorProps) {
   const router = useRouter();
-  const { user, isLoading, isSupabaseEnabled } = useAuthState();
+  const { user, isLoading, isConvexEnabled } = useAuthState();
   const [recipe, setRecipe] = useState<Recipe | null>(null);
   const [loading, setLoading] = useState(true);
   const [message, setMessage] = useState("");
@@ -141,25 +141,46 @@ export function RecipeEditor({ recipeId, createMode = false }: RecipeEditorProps
   async function uploadCustomImage(file: File) {
     if (!user) return;
 
-    const supabase = getBrowserSupabaseClient();
-    if (!supabase || !isSupabaseEnabled) {
-      setMessage("Supabase storage not configured. Use preset images in local mode.");
+    if (!isConvexEnabled) {
+      setMessage("Convex storage not configured. Use preset images in local mode.");
       return;
     }
 
-    const filename = `${user.id}/${Date.now()}-${file.name.replace(/\s+/g, "-")}`;
-    const { error } = await supabase.storage.from("recipe-images").upload(filename, file, {
-      cacheControl: "3600",
-      upsert: false,
+    const uploadUrl = await convexMutation<string>("files:generateUploadUrl", {});
+    if (!uploadUrl) {
+      setMessage("Could not start image upload.");
+      return;
+    }
+
+    const response = await fetch(uploadUrl, {
+      method: "POST",
+      headers: {
+        "Content-Type": file.type || "application/octet-stream",
+      },
+      body: file,
     });
 
-    if (error) {
+    if (!response.ok) {
       setMessage("Image upload failed.");
       return;
     }
 
-    const { data } = supabase.storage.from("recipe-images").getPublicUrl(filename);
-    updateRecipe({ coverImageUrl: data.publicUrl });
+    const uploadResult = (await response.json()) as { storageId?: string };
+    if (!uploadResult.storageId) {
+      setMessage("Image upload completed, but no file ID was returned.");
+      return;
+    }
+
+    const publicUrl = await convexQuery<string | null>("files:getStorageUrl", {
+      storageId: uploadResult.storageId,
+    });
+
+    if (!publicUrl) {
+      setMessage("Image uploaded, but URL retrieval failed.");
+      return;
+    }
+
+    updateRecipe({ coverImageUrl: publicUrl });
     setMessage("Cover image uploaded.");
   }
 
@@ -224,7 +245,7 @@ export function RecipeEditor({ recipeId, createMode = false }: RecipeEditorProps
   }
 
   if (!user) {
-    return <AuthGate title="Sign in to create and share cards" subtitle="Magic link auth unlocks studio editing and publishing." />;
+    return <AuthGate title="Sign in to create and share cards" subtitle="Hosted auth unlocks studio editing and publishing." />;
   }
 
   if (!recipe || !activeVersion) {

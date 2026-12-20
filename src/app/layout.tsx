@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { ClerkProvider } from "@clerk/nextjs";
 import "@fontsource/bungee";
 import "@fontsource/source-sans-3/400.css";
 import "@fontsource/source-sans-3/500.css";
@@ -19,17 +20,23 @@ export default function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const appShell = (
+    <>
+      <div className={styles.appBackdrop} />
+      <SiteHeader />
+      <main className={styles.pageShell}>{children}</main>
+      <footer className={styles.footer}>
+        <span>Coffee Brew Lab</span>
+        <Link href="/profile">Profile</Link>
+      </footer>
+    </>
+  );
+
+  const isClerkEnabled = Boolean(process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY);
+
   return (
     <html lang="en">
-      <body>
-        <div className={styles.appBackdrop} />
-        <SiteHeader />
-        <main className={styles.pageShell}>{children}</main>
-        <footer className={styles.footer}>
-          <span>Coffee Brew Lab</span>
-          <Link href="/profile">Profile</Link>
-        </footer>
-      </body>
+      <body>{isClerkEnabled ? <ClerkProvider>{appShell}</ClerkProvider> : appShell}</body>
     </html>
   );
 }

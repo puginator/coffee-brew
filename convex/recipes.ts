@@ -1,0 +1,204 @@
+import { mutationGeneric as mutation, queryGeneric as query } from "convex/server";
+import { v } from "convex/values";
+
+interface RecipeLike {
+  id: string;
+  ownerId: string | null;
+  slug: string;
+  title: string;
+  brewer: string;
+  description: string;
+  quote: string;
+  coverImageUrl: string;
+  isPublic: boolean;
+  difficulty: "Easy" | "Medium" | "Advanced";
+  brewTimeMin: number;
+  activeVersionId: string;
+  versions: unknown[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+interface AuthLike {
+  auth: {
+    getUserIdentity: () => Promise<{ subject: string } | null>;
+  };
+}
+
+function toIsoNow(): string {
+  return new Date().toISOString();
+}
+
+function byUpdatedDesc<T extends { updatedAt: string }>(items: T[]): T[] {
+  return [...items].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+}
+
+async function getSubject(ctx: AuthLike): Promise<string | null> {
+  const identity = await ctx.auth.getUserIdentity();
+  return identity?.subject ?? null;
+}
+
+export const listPublicRecipes = query({
+  args: {},
+  handler: async (ctx) => {
+    const docs = await ctx.db
+      .query("recipes")
+      .withIndex("by_public_updated", (q) => q.eq("isPublic", true))
+      .collect();
+
+    return byUpdatedDesc(docs).map((doc) => doc.recipe);
+  },
+});
+
+export const listRecipesByOwner = query({
+  args: {
+    ownerId: v.string(),
+  },
+  handler: async (ctx, args) => {
+    const subject = await getSubject(ctx);
+    if (!subject || subject !== args.ownerId) {
+      return [];
+    }
+
+    const docs = await ctx.db
+      .query("recipes")
+      .withIndex("by_owner_updated", (q) => q.eq("ownerId", args.ownerId))
+      .collect();
+
+    return byUpdatedDesc(docs).map((doc) => doc.recipe);
+  },
+});
+
+export const getRecipeById = query({
+  args: {
+    id: v.string(),
+  },
+  handler: async (ctx, args) => {
+    const subject = await getSubject(ctx);
+    const doc = await ctx.db
+      .query("recipes")
+      .withIndex("by_recipe_id", (q) => q.eq("recipeId", args.id))
+      .unique();
+
+    if (!doc) {
+      return null;
+    }
+
+    if (doc.recipe.isPublic || (subject && doc.ownerId === subject)) {
+      return doc.recipe;
+    }
+
+    return null;
+  },
+});
+
+export const getRecipeBySlug = query({
+  args: {
+    slug: v.string(),
+  },
+  handler: async (ctx, args) => {
+    const subject = await getSubject(ctx);
+    const doc = await ctx.db
+      .query("recipes")
+      .withIndex("by_slug", (q) => q.eq("slug", args.slug))
+      .unique();
+
+    if (!doc) {
+      return null;
+    }
+
+    if (doc.recipe.isPublic || (subject && doc.ownerId === subject)) {
+      return doc.recipe;
+    }
+
+    return null;
+  },
+});
+
+export const saveRecipeDraft = mutation({
+  args: {
+    recipe: v.any(),
+    ownerId: v.string(),
+  },
+  handler: async (ctx, args) => {
+    const subject = await getSubject(ctx);
+    if (!subject || subject !== args.ownerId) {
+      return null;
+    }
+
+    const incoming = args.recipe as RecipeLike;
+
+    const existing = await ctx.db
+      .query("recipes")
+      .withIndex("by_recipe_id", (q) => q.eq("recipeId", incoming.id))
+      .unique();
+
+    if (existing && existing.ownerId !== subject) {
+      return null;
+    }
+
+    const now = toIsoNow();
+    const recipe: RecipeLike = {
+      ...incoming,
+      ownerId: subject,
+      createdAt: existing?.recipe.createdAt ?? incoming.createdAt ?? now,
+      updatedAt: now,
+    };
+
+    const payload = {
+      recipeId: recipe.id,
+      ownerId: recipe.ownerId,
+      slug: recipe.slug,
+      isPublic: recipe.isPublic,
+      updatedAt: recipe.updatedAt,
+      recipe,
+    };
+
+    if (existing) {
+      await ctx.db.patch(existing._id, payload);
+    } else {
+      await ctx.db.insert("recipes", payload);
+    }
+
+    return recipe;
+  },
+});
+
+export const publishRecipe = mutation({
+  args: {
+    recipeId: v.string(),
+    ownerId: v.string(),
+  },
+  handler: async (ctx, args) => {
+    const subject = await getSubject(ctx);
+    if (!subject || subject !== args.ownerId) {
+      return null;
+    }
+
+    const existing = await ctx.db
+      .query("recipes")
+      .withIndex("by_recipe_id", (q) => q.eq("recipeId", args.recipeId))
+      .unique();
+
+    if (!existing || existing.ownerId !== subject) {
+      return null;
+    }
+
+    const recipe = {
+      ...existing.recipe,
+      ownerId: subject,
+      isPublic: true,
+      updatedAt: toIsoNow(),
+    };
+
+    await ctx.db.patch(existing._id, {
+      recipe,
+      ownerId: subject,
+      slug: recipe.slug,
+      isPublic: true,
+      updatedAt: recipe.updatedAt,
+    });
+
+    return recipe;
+  },
+});

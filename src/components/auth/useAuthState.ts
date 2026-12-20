@@ -1,106 +1,103 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
-import { getBrowserSupabaseClient } from "@/lib/supabase/client";
-import { isSupabaseConfigured } from "@/lib/config";
-import type { Session } from "@supabase/supabase-js";
+import { useEffect, useMemo } from "react";
+import { useAuth, useUser } from "@clerk/nextjs";
+import { isClerkConfigured, isConvexConfigured } from "@/lib/config";
+import { setConvexTokenProvider } from "@/lib/convex/client";
 import type { UserProfile } from "@/lib/types";
+
+interface SessionState {
+  userId: string;
+  email: string;
+}
+
+interface AuthState {
+  user: UserProfile | null;
+  session: SessionState | null;
+  isLoading: boolean;
+  isConvexEnabled: boolean;
+  isClerkEnabled: boolean;
+  signOut: () => Promise<void>;
+}
 
 const localUser: UserProfile = {
   id: "local-brewer",
   email: "local@coffeebrew.dev",
 };
 
-interface AuthState {
-  user: UserProfile | null;
-  session: Session | null;
-  isLoading: boolean;
-  isSupabaseEnabled: boolean;
-  signInWithMagicLink: (email: string) => Promise<void>;
-  signOut: () => Promise<void>;
+function useLocalAuthState(): AuthState {
+  return {
+    user: localUser,
+    session: { userId: localUser.id, email: localUser.email },
+    isLoading: false,
+    isConvexEnabled: isConvexConfigured,
+    isClerkEnabled: false,
+    signOut: async () => {},
+  };
 }
 
-export function useAuthState(): AuthState {
-  const [user, setUser] = useState<UserProfile | null>(isSupabaseConfigured ? null : localUser);
-  const [session, setSession] = useState<Session | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
+function useClerkAuthState(): AuthState {
+  const { isLoaded, isSignedIn, userId, getToken, signOut } = useAuth();
+  const { user, isLoaded: isUserLoaded } = useUser();
 
   useEffect(() => {
-    if (!isSupabaseConfigured) {
-      setIsLoading(false);
+    if (!isLoaded) {
       return;
     }
 
-    const supabase = getBrowserSupabaseClient();
-    if (!supabase) {
-      setIsLoading(false);
+    if (!isSignedIn) {
+      setConvexTokenProvider(null);
       return;
     }
 
-    let ignore = false;
-
-    void supabase.auth.getSession().then(({ data }) => {
-      if (ignore) return;
-      setSession(data.session);
-      setUser(
-        data.session?.user
-          ? { id: data.session.user.id, email: data.session.user.email ?? "unknown@coffee.dev" }
-          : null,
-      );
-      setIsLoading(false);
-    });
-
-    const {
-      data: { subscription },
-    } = supabase.auth.onAuthStateChange((_event, nextSession) => {
-      if (ignore) return;
-      setSession(nextSession);
-      setUser(
-        nextSession?.user
-          ? { id: nextSession.user.id, email: nextSession.user.email ?? "unknown@coffee.dev" }
-          : null,
-      );
-      setIsLoading(false);
-    });
+    setConvexTokenProvider(() => getToken({ template: "convex" }));
 
     return () => {
-      ignore = true;
-      subscription.unsubscribe();
+      setConvexTokenProvider(null);
     };
-  }, []);
+  }, [getToken, isLoaded, isSignedIn]);
 
-  const value = useMemo<AuthState>(
-    () => ({
-      user,
-      session,
-      isLoading,
-      isSupabaseEnabled: isSupabaseConfigured,
-      signInWithMagicLink: async (email: string) => {
-        const supabase = getBrowserSupabaseClient();
-        if (!supabase) {
-          setUser(localUser);
-          return;
-        }
+  const value = useMemo<AuthState>(() => {
+    const ready = isLoaded && isUserLoaded;
 
-        await supabase.auth.signInWithOtp({
-          email,
-          options: {
-            emailRedirectTo: `${window.location.origin}/auth/callback`,
-          },
-        });
+    if (!ready || !isSignedIn || !userId) {
+      return {
+        user: null,
+        session: null,
+        isLoading: !ready,
+        isConvexEnabled: isConvexConfigured,
+        isClerkEnabled: true,
+        signOut: async () => {
+          await signOut();
+        },
+      };
+    }
+
+    const email = user?.primaryEmailAddress?.emailAddress ?? "unknown@coffee.dev";
+
+    return {
+      user: {
+        id: userId,
+        email,
       },
+      session: {
+        userId,
+        email,
+      },
+      isLoading: false,
+      isConvexEnabled: isConvexConfigured,
+      isClerkEnabled: true,
       signOut: async () => {
-        const supabase = getBrowserSupabaseClient();
-        if (!supabase) {
-          setUser(localUser);
-          return;
-        }
-
-        await supabase.auth.signOut();
+        await signOut();
       },
-    }),
-    [isLoading, session, user],
-  );
+    };
+  }, [isLoaded, isSignedIn, isUserLoaded, signOut, user, userId]);
 
   return value;
+}
+
+const useAuthStateImpl = isClerkConfigured ? useClerkAuthState : useLocalAuthState;
+
+export function useAuthState(): AuthState {
+  return useAuthStateImpl();
 }

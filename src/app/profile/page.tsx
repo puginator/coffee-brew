@@ -2,13 +2,13 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { SignInButton, UserButton } from "@clerk/nextjs";
 import { useAuthState } from "@/components/auth/useAuthState";
 import styles from "@/styles/form.module.css";
 import shell from "@/styles/shell.module.css";
 
 export default function ProfilePage() {
-  const { user, signInWithMagicLink, signOut, isSupabaseEnabled, isLoading } = useAuthState();
-  const [email, setEmail] = useState("");
+  const { user, signOut, isConvexEnabled, isClerkEnabled, isLoading } = useAuthState();
   const [message, setMessage] = useState("");
 
   if (isLoading) {
@@ -36,36 +36,23 @@ export default function ProfilePage() {
             >
               Sign Out
             </button>
+            {isClerkEnabled ? <UserButton /> : null}
             <Link href="/studio">Go to Studio</Link>
           </div>
         </>
       ) : (
         <>
           <p>
-            {isSupabaseEnabled
-              ? "Sign in with an email magic link."
-              : "Supabase is not configured. Local mode is enabled."}
+            {isConvexEnabled && isClerkEnabled
+              ? "Sign in with Clerk."
+              : isConvexEnabled
+              ? "Authentication provider is not configured."
+              : "Convex is not configured. Local mode is enabled."}
           </p>
-          {isSupabaseEnabled ? (
-            <div className={styles.formStack}>
-              <label>
-                Email
-                <input
-                  type="email"
-                  required
-                  value={email}
-                  onChange={(event) => setEmail(event.target.value)}
-                />
-              </label>
-              <button
-                type="button"
-                onClick={() => {
-                  void signInWithMagicLink(email).then(() => setMessage("Magic link sent."));
-                }}
-              >
-                Send Magic Link
-              </button>
-            </div>
+          {isConvexEnabled && isClerkEnabled ? (
+            <SignInButton mode="modal">
+              <button type="button">Sign In</button>
+            </SignInButton>
           ) : null}
         </>
       )}
