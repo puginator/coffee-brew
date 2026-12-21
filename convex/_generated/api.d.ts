@@ -9,6 +9,7 @@
  */
 
 import type * as auth from "../auth.js";
+import type * as brewLogs from "../brewLogs.js";
 import type * as files from "../files.js";
 import type * as recipes from "../recipes.js";
 import type * as shares from "../shares.js";
@@ -22,6 +23,7 @@ import type {
 
 declare const fullApi: ApiFromModules<{
   auth: typeof auth;
+  brewLogs: typeof brewLogs;
   files: typeof files;
   recipes: typeof recipes;
   shares: typeof shares;

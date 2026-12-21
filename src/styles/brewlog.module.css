@@ -1,0 +1,499 @@
+.sheet {
+  position: relative;
+  margin-top: 1rem;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  padding: 1rem;
+  box-shadow: var(--shadow);
+  overflow: hidden;
+}
+
+.sheet h3 {
+  margin: 0 0 0.2rem;
+}
+
+.muted {
+  color: var(--ink-soft);
+  font-size: 0.88rem;
+  margin: 0;
+}
+
+.sheetHeader {
+  display: flex;
+  gap: 0.9rem;
+  align-items: center;
+}
+
+.steamWrap {
+  position: relative;
+  flex: none;
+}
+
+.sheetImage {
+  height: 80px;
+  width: auto;
+  object-fit: contain;
+}
+
+/* Three wisps drift up from the brewer art. */
+.steam {
+  position: absolute;
+  bottom: 70%;
+  left: 40%;
+  width: 7px;
+  height: 22px;
+  border-radius: 50%;
+  background: rgba(90, 70, 56, 0.28);
+  filter: blur(3px);
+  opacity: 0;
+}
+
+.steam:nth-child(2) {
+  left: 52%;
+}
+
+.steam:nth-child(3) {
+  left: 30%;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .steam {
+    animation: steam 2.6s ease-in infinite;
+  }
+  .steam:nth-child(2) {
+    animation-delay: 0.8s;
+  }
+  .steam:nth-child(3) {
+    animation-delay: 1.6s;
+  }
+}
+
+@keyframes steam {
+  0% {
+    transform: translate(0, 0) scale(0.6);
+    opacity: 0;
+  }
+  30% {
+    opacity: 0.9;
+  }
+  100% {
+    transform: translate(6px, -34px) scale(1.4);
+    opacity: 0;
+  }
+}
+
+.stars {
+  display: flex;
+  gap: 0.15rem;
+  margin: 0.8rem 0 0.4rem;
+}
+
+.star {
+  position: relative;
+  border: 0;
+  background: none;
+  padding: 0 0.1rem;
+  font-size: 2.1rem;
+  line-height: 1;
+  cursor: pointer;
+  color: #dccab5;
+  transition: color 120ms ease;
+}
+
+.star[data-lit="true"] {
+  color: var(--accent);
+}
+
+.star:focus-visible {
+  outline: 3px solid rgba(23, 106, 178, 0.35);
+  border-radius: 8px;
+}
+
+.burst {
+  position: absolute;
+  inset: 50% auto auto 50%;
+  pointer-events: none;
+}
+
+.spark {
+  position: absolute;
+  width: 6px;
+  height: 6px;
+  margin: -3px;
+  border-radius: 50%;
+  background: #e3b23c;
+}
+
+.fieldLabel {
+  display: block;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--ink-soft);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.tasteLabel {
+  display: block;
+  margin: 0.6rem 0;
+}
+
+.tasteReadout {
+  display: inline-flex;
+  height: 1.6rem;
+  align-items: center;
+  font-weight: 700;
+  font-size: 1.05rem;
+}
+
+.tasteSlider {
+  width: 100%;
+  appearance: none;
+  height: 10px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #e3b23c, #9fc8a8 50%, #7a4a2e);
+  cursor: pointer;
+}
+
+.tasteSlider::-webkit-slider-thumb {
+  appearance: none;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #fff;
+  border: 3px solid var(--ink);
+  box-shadow: 0 2px 6px rgba(27, 16, 10, 0.25);
+  transition: transform 150ms ease;
+}
+
+.tasteSlider:active::-webkit-slider-thumb {
+  transform: scale(1.25);
+}
+
+.tasteSlider::-moz-range-thumb {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #fff;
+  border: 3px solid var(--ink);
+}
+
+.tasteEnds {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.78rem;
+  color: var(--ink-soft);
+  margin-top: 0.2rem;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin: 0.4rem 0;
+}
+
+.chip {
+  border: 0;
+  border-radius: 999px;
+  padding: 0.25rem 0.7rem;
+  color: #fff;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.chipSmall {
+  border-radius: 999px;
+  padding: 0.1rem 0.55rem;
+  color: #fff;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.foldToggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  border: 1px dashed var(--line);
+  background: var(--surface-2);
+  border-radius: 999px;
+  padding: 0.35rem 0.85rem;
+  color: var(--ink);
+  font-weight: 700;
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+
+.foldArrow {
+  display: inline-block;
+}
+
+.fold {
+  overflow: hidden;
+}
+
+.wheel {
+  display: block;
+  width: min(100%, 320px);
+  margin: 0.6rem auto 0.2rem;
+  overflow: visible;
+}
+
+.wedge {
+  stroke: #fffdf7;
+  stroke-width: 1.5;
+  cursor: pointer;
+  outline: none;
+}
+
+.wedge:focus-visible {
+  stroke: var(--focus);
+  stroke-width: 3;
+}
+
+.wheelLabel {
+  text-anchor: middle;
+  dominant-baseline: middle;
+  pointer-events: none;
+  font-family: var(--font-body);
+}
+
+.comment {
+  width: 100%;
+  margin: 0.7rem 0 0.2rem;
+}
+
+.tip {
+  background: #e6f4ef;
+  border: 1px solid #9fd0c2;
+  border-radius: 14px;
+  padding: 0.6rem 0.8rem;
+  color: #08463b;
+  margin: 0.6rem 0;
+}
+
+.tip strong {
+  display: block;
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.error {
+  color: var(--accent);
+  font-weight: 700;
+  margin: 0.4rem 0;
+}
+
+.actions {
+  display: flex;
+  gap: 0.6rem;
+  align-items: center;
+}
+
+.primaryButton {
+  display: inline-block;
+  border: 0;
+  border-radius: 999px;
+  padding: 0.65rem 1.4rem;
+  background: var(--accent);
+  color: #fff;
+  font-weight: 700;
+  cursor: pointer;
+  text-align: center;
+}
+
+.primaryButton:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+.ghostButton {
+  border: 1px solid var(--line);
+  background: transparent;
+  border-radius: 999px;
+  padding: 0.6rem 1.1rem;
+  color: var(--ink-soft);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.savedState {
+  position: relative;
+  text-align: center;
+  padding: 1rem 0 0.5rem;
+  display: grid;
+  justify-items: center;
+  gap: 0.5rem;
+}
+
+.check {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: var(--accent-2);
+  color: #fff;
+  font-size: 1.8rem;
+  font-weight: 700;
+}
+
+.confetti {
+  position: absolute;
+  left: 50%;
+  top: 40px;
+  pointer-events: none;
+}
+
+.bean {
+  position: absolute;
+  left: 0;
+  top: 0;
+}
+
+/* Log page */
+
+.signInNudge {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.8rem;
+  align-items: center;
+  justify-content: space-between;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 0.7rem 1rem;
+  margin-bottom: 1rem;
+}
+
+.signInNudge p {
+  margin: 0;
+}
+
+.empty {
+  display: grid;
+  justify-items: center;
+  gap: 0.6rem;
+  text-align: center;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  padding: 2rem 1rem;
+}
+
+.emptyCup {
+  font-size: 2.6rem;
+  display: inline-block;
+}
+
+.stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 0.7rem;
+  margin-bottom: 1rem;
+}
+
+.stat {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 0.7rem 0.9rem;
+  display: grid;
+}
+
+.stat strong {
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: 1.35rem;
+  color: var(--accent);
+}
+
+.stat span {
+  color: var(--ink-soft);
+  font-size: 0.82rem;
+}
+
+.logList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.6rem;
+}
+
+.logItem {
+  display: flex;
+  gap: 0.8rem;
+  align-items: flex-start;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 0.7rem 0.8rem;
+}
+
+.logImage {
+  flex: none;
+  height: 60px;
+  width: auto;
+  object-fit: contain;
+}
+
+.logBody {
+  flex: 1;
+  min-width: 0;
+}
+
+.logTop {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.logTitle {
+  font-weight: 700;
+}
+
+.logTitle:hover {
+  color: var(--accent);
+}
+
+.logStars {
+  color: var(--accent);
+  letter-spacing: 1px;
+  white-space: nowrap;
+}
+
+.logStars span {
+  color: #dccab5;
+}
+
+.logComment {
+  margin: 0.3rem 0 0;
+  font-style: italic;
+  color: var(--ink-soft);
+}
+
+.deleteButton {
+  border: 0;
+  background: none;
+  color: var(--ink-soft);
+  font-size: 1.3rem;
+  line-height: 1;
+  cursor: pointer;
+  padding: 0.1rem 0.3rem;
+  border-radius: 8px;
+}
+
+.deleteButton:hover {
+  color: var(--accent);
+  background: var(--surface-2);
+}
+
+.face {
+  margin-right: 0.35rem;
+}

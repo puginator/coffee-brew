@@ -86,4 +86,20 @@ export default defineSchema({
     .index("by_recipe_owner_revoked", ["recipeId", "createdBy", "revokedAt"])
     .index("by_recipe", ["recipeId"])
     .index("by_owner_created", ["createdBy", "createdAt"]),
+
+  brewLogs: defineTable({
+    ownerId: v.string(),
+    recipeId: v.string(),
+    recipeSlug: v.string(),
+    recipeTitle: v.string(),
+    brewer: v.string(),
+    coverImageUrl: v.string(),
+    waterGrams: v.number(),
+    doseGrams: v.number(),
+    rating: v.number(),
+    taste: v.number(),
+    notes: v.array(v.string()),
+    comment: v.string(),
+    brewedAt: v.string(),
+  }).index("by_owner_brewed", ["ownerId", "brewedAt"]),
 });

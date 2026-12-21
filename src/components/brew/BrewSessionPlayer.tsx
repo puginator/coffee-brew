@@ -16,6 +16,7 @@ import { formatSeconds, toRatioLabel } from "@/lib/brew/format";
 import { scaleRecipeVersion } from "@/lib/brew/scaling";
 import { clampWater, getWaterRange, isFixedSize } from "@/lib/brew/capacity";
 import styles from "@/styles/brew.module.css";
+import { BrewLogSheet } from "@/components/brewlog/BrewLogSheet";
 import type { Recipe, RecipeStep } from "@/lib/types";
 
 interface BrewSessionPlayerProps {
@@ -734,9 +735,7 @@ export function BrewSessionPlayer({ recipe }: BrewSessionPlayerProps) {
 
         <div className={styles.tweakGrid}>
           {fixedSize ? (
-            <p>
-              Fixed size: this brewer makes {waterRange.min}g per brew.
-            </p>
+            <p>Fixed size: this brewer makes {waterRange.min}g per brew.</p>
           ) : (
             <label>
               Target Water (g)
@@ -890,6 +889,16 @@ export function BrewSessionPlayer({ recipe }: BrewSessionPlayerProps) {
               {scaledVersion.baseDoseGrams}g coffee
             </p>
           </div>
+        ) : null}
+
+        {session.isComplete && stepCount > 0 ? (
+          <BrewLogSheet
+            key={session.startedAt}
+            recipe={recipe}
+            waterGrams={scaledVersion.baseWaterGrams}
+            doseGrams={scaledVersion.baseDoseGrams}
+            elapsedSec={session.elapsedSec}
+          />
         ) : null}
 
         {!prepReady ? (

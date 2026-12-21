@@ -9,6 +9,7 @@ const navItems = [
   { href: "/", label: "Library" },
   { href: "/studio", label: "Studio" },
   { href: "/studio/new", label: "New Card" },
+  { href: "/log", label: "Brew Log" },
   { href: "/profile", label: "Profile" },
 ];
 

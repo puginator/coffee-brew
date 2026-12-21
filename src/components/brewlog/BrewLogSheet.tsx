@@ -1,0 +1,440 @@
+"use client";
+
+import { useState } from "react";
+import Image from "next/image";
+import Link from "next/link";
+import { AnimatePresence, MotionConfig, motion } from "framer-motion";
+import { useAuthState } from "@/components/auth/useAuthState";
+import { FlavorWheel } from "@/components/brewlog/FlavorWheel";
+import { addBrewLog, nextTimeTip, noteColor, tasteLabel } from "@/lib/brewLog";
+import { errorMessage } from "@/lib/errors";
+import type { Recipe } from "@/lib/types";
+import styles from "@/styles/brewlog.module.css";
+
+interface BrewLogSheetProps {
+  recipe: Recipe;
+  waterGrams: number;
+  doseGrams: number;
+  elapsedSec: number;
+}
+
+const TASTE_FACES: Record<string, string> = {
+  Sour: "😖",
+  Bright: "🙂",
+  Balanced: "😌",
+  Rich: "😋",
+  Bitter: "😬",
+};
+
+function StarBurst({ seed }: { seed: number }) {
+  // Eight sparks fly out from the star that was tapped.
+  return (
+    <span className={styles.burst} aria-hidden key={seed}>
+      {Array.from({ length: 8 }, (_, index) => {
+        const angle = (index / 8) * Math.PI * 2;
+        return (
+          <motion.span
+            key={index}
+            className={styles.spark}
+            initial={{ x: 0, y: 0, opacity: 1, scale: 1 }}
+            animate={{
+              x: Math.cos(angle) * 26,
+              y: Math.sin(angle) * 26,
+              opacity: 0,
+              scale: 0.3,
+            }}
+            transition={{ duration: 0.55, ease: "easeOut" }}
+          />
+        );
+      })}
+    </span>
+  );
+}
+
+// Fixed scatter (a cheap hash of the index) so renders stay pure and every burst looks lively.
+function scatter(index: number, salt: number): number {
+  const value = Math.sin(index * 12.9898 + salt * 78.233) * 43758.5453;
+  return value - Math.floor(value);
+}
+
+const BEANS = Array.from({ length: 22 }, (_, index) => ({
+  id: index,
+  x: (scatter(index, 1) - 0.5) * 320,
+  peak: -120 - scatter(index, 2) * 140,
+  spin: (scatter(index, 3) - 0.5) * 720,
+  delay: scatter(index, 4) * 0.12,
+  size: 10 + scatter(index, 5) * 8,
+}));
+
+function BeanConfetti() {
+  const beans = BEANS;
+  return (
+    <span className={styles.confetti} aria-hidden>
+      {beans.map((bean) => (
+        <motion.svg
+          key={bean.id}
+          viewBox="0 0 20 28"
+          width={bean.size}
+          height={bean.size * 1.4}
+          className={styles.bean}
+          initial={{ x: 0, y: 0, rotate: 0, opacity: 1 }}
+          animate={{
+            x: bean.x,
+            y: [0, bean.peak, 160],
+            rotate: bean.spin,
+            opacity: [1, 1, 0],
+          }}
+          transition={{
+            duration: 1.4,
+            delay: bean.delay,
+            ease: ["easeOut", "easeIn"],
+            times: [0, 0.4, 1],
+          }}
+        >
+          <ellipse cx="10" cy="14" rx="9" ry="13" fill="#6b3f24" />
+          <path
+            d="M10 2 C5 10, 15 18, 10 26"
+            stroke="#2b170c"
+            strokeWidth="2"
+            fill="none"
+          />
+        </motion.svg>
+      ))}
+    </span>
+  );
+}
+
+export function BrewLogSheet({
+  recipe,
+  waterGrams,
+  doseGrams,
+  elapsedSec,
+}: BrewLogSheetProps) {
+  const { user } = useAuthState();
+  const [rating, setRating] = useState(0);
+  const [hoverRating, setHoverRating] = useState(0);
+  const [burst, setBurst] = useState<{ star: number; seed: number } | null>(
+    null,
+  );
+  const [taste, setTaste] = useState(0);
+  const [notes, setNotes] = useState<string[]>([]);
+  const [comment, setComment] = useState("");
+  const [showWheel, setShowWheel] = useState(false);
+  const [status, setStatus] = useState<"idle" | "saving" | "saved">("idle");
+  const [error, setError] = useState("");
+  const [dismissed, setDismissed] = useState(false);
+
+  const label = tasteLabel(taste);
+  const tip = nextTimeTip(taste);
+
+  if (dismissed) return null;
+
+  async function save() {
+    if (!rating) {
+      setError("Tap a star rating first.");
+      return;
+    }
+    setStatus("saving");
+    setError("");
+    try {
+      await addBrewLog(
+        {
+          recipeId: recipe.id,
+          recipeSlug: recipe.slug,
+          recipeTitle: recipe.title,
+          brewer: recipe.brewer,
+          coverImageUrl: recipe.coverImageUrl,
+          waterGrams,
+          doseGrams,
+          rating,
+          taste,
+          notes,
+          comment: comment.trim(),
+          brewedAt: new Date().toISOString(),
+        },
+        Boolean(user),
+      );
+      setStatus("saved");
+    } catch (saveError) {
+      setStatus("idle");
+      setError(`Not saved: ${errorMessage(saveError)}`);
+    }
+  }
+
+  function toggleNote(note: string) {
+    setNotes((current) =>
+      current.includes(note)
+        ? current.filter((n) => n !== note)
+        : [...current, note],
+    );
+  }
+
+  return (
+    <MotionConfig reducedMotion="user">
+      <motion.section
+        className={styles.sheet}
+        initial={{ y: 60, opacity: 0, scale: 0.97 }}
+        animate={{ y: 0, opacity: 1, scale: 1 }}
+        transition={{ type: "spring", stiffness: 180, damping: 20 }}
+        aria-label="Log this brew"
+      >
+        <AnimatePresence mode="wait" initial={false}>
+          {status === "saved" ? (
+            <motion.div
+              key="saved"
+              className={styles.savedState}
+              initial={{ opacity: 0, scale: 0.8 }}
+              animate={{ opacity: 1, scale: 1 }}
+              transition={{ type: "spring", stiffness: 260, damping: 18 }}
+            >
+              <BeanConfetti />
+              <motion.span
+                className={styles.check}
+                initial={{ scale: 0, rotate: -40 }}
+                animate={{ scale: 1, rotate: 0 }}
+                transition={{
+                  type: "spring",
+                  stiffness: 300,
+                  damping: 12,
+                  delay: 0.1,
+                }}
+              >
+                ✓
+              </motion.span>
+              <h3>Logged!</h3>
+              <p className={styles.muted}>{tip}</p>
+              {!user ? (
+                <p className={styles.muted}>
+                  Saved on this device. Sign in to keep your log everywhere.
+                </p>
+              ) : null}
+              <Link href="/log" className={styles.primaryButton}>
+                Open brew log
+              </Link>
+            </motion.div>
+          ) : (
+            <motion.div key="form" exit={{ opacity: 0, y: -12 }}>
+              <header className={styles.sheetHeader}>
+                <div className={styles.steamWrap}>
+                  <span className={styles.steam} />
+                  <span className={styles.steam} />
+                  <span className={styles.steam} />
+                  <Image
+                    src={recipe.coverImageUrl}
+                    alt=""
+                    width={64}
+                    height={80}
+                    className={styles.sheetImage}
+                    style={{ width: "auto" }}
+                  />
+                </div>
+                <div>
+                  <h3>How was it?</h3>
+                  <p className={styles.muted}>
+                    {recipe.title} · {waterGrams}g water · {doseGrams}g coffee ·{" "}
+                    {Math.floor(elapsedSec / 60)}:
+                    {String(elapsedSec % 60).padStart(2, "0")}
+                  </p>
+                </div>
+              </header>
+
+              <div
+                className={styles.stars}
+                role="radiogroup"
+                aria-label="Rating"
+                onMouseLeave={() => setHoverRating(0)}
+              >
+                {[1, 2, 3, 4, 5].map((star) => {
+                  const lit = star <= (hoverRating || rating);
+                  return (
+                    <motion.button
+                      key={star}
+                      type="button"
+                      role="radio"
+                      aria-checked={rating === star}
+                      aria-label={`${star} star${star > 1 ? "s" : ""}`}
+                      className={styles.star}
+                      data-lit={lit}
+                      onMouseEnter={() => setHoverRating(star)}
+                      onClick={() => {
+                        setRating(star);
+                        setBurst({ star, seed: Date.now() });
+                        setError("");
+                      }}
+                      animate={
+                        lit
+                          ? { scale: [1, 1.35, 1], rotate: [0, -12, 0] }
+                          : { scale: 1, rotate: 0 }
+                      }
+                      transition={{
+                        duration: 0.35,
+                        delay: lit && !hoverRating ? (star - 1) * 0.05 : 0,
+                      }}
+                      whileTap={{ scale: 0.8 }}
+                    >
+                      ★
+                      {burst?.star === star ? (
+                        <StarBurst seed={burst.seed} />
+                      ) : null}
+                    </motion.button>
+                  );
+                })}
+              </div>
+
+              <label className={styles.tasteLabel}>
+                <span className={styles.fieldLabel}>Taste</span>
+                <span className={styles.tasteReadout} aria-live="polite">
+                  <AnimatePresence mode="popLayout" initial={false}>
+                    <motion.span
+                      key={label}
+                      initial={{ y: 14, opacity: 0, scale: 0.6 }}
+                      animate={{ y: 0, opacity: 1, scale: 1 }}
+                      exit={{ y: -14, opacity: 0, scale: 0.6 }}
+                      transition={{
+                        type: "spring",
+                        stiffness: 400,
+                        damping: 22,
+                      }}
+                    >
+                      <span aria-hidden className={styles.face}>
+                        {TASTE_FACES[label]}
+                      </span>
+                      {label}
+                    </motion.span>
+                  </AnimatePresence>
+                </span>
+                <input
+                  type="range"
+                  min={-100}
+                  max={100}
+                  value={Math.round(taste * 100)}
+                  onChange={(event) =>
+                    setTaste(Number(event.target.value) / 100)
+                  }
+                  className={styles.tasteSlider}
+                  aria-valuetext={label}
+                />
+                <span className={styles.tasteEnds}>
+                  <span>Sour</span>
+                  <span>Balanced</span>
+                  <span>Bitter</span>
+                </span>
+              </label>
+
+              <AnimatePresence initial={false}>
+                {notes.length ? (
+                  <motion.div
+                    className={styles.chips}
+                    initial={{ height: 0, opacity: 0 }}
+                    animate={{ height: "auto", opacity: 1 }}
+                    exit={{ height: 0, opacity: 0 }}
+                  >
+                    <AnimatePresence>
+                      {notes.map((note) => (
+                        <motion.button
+                          layout
+                          key={note}
+                          type="button"
+                          className={styles.chip}
+                          style={{ background: noteColor(note) }}
+                          initial={{ scale: 0, opacity: 0 }}
+                          animate={{ scale: 1, opacity: 1 }}
+                          exit={{ scale: 0, opacity: 0 }}
+                          transition={{
+                            type: "spring",
+                            stiffness: 500,
+                            damping: 25,
+                          }}
+                          onClick={() => toggleNote(note)}
+                          aria-label={`Remove ${note}`}
+                        >
+                          {note} ×
+                        </motion.button>
+                      ))}
+                    </AnimatePresence>
+                  </motion.div>
+                ) : null}
+              </AnimatePresence>
+
+              <button
+                type="button"
+                className={styles.foldToggle}
+                aria-expanded={showWheel}
+                onClick={() => setShowWheel((value) => !value)}
+              >
+                <motion.span
+                  animate={{ rotate: showWheel ? 90 : 0 }}
+                  className={styles.foldArrow}
+                >
+                  ▸
+                </motion.span>
+                {showWheel
+                  ? "Hide flavor wheel"
+                  : notes.length
+                    ? "Add more flavor notes"
+                    : "Add flavor notes"}
+              </button>
+              <AnimatePresence initial={false}>
+                {showWheel ? (
+                  <motion.div
+                    className={styles.fold}
+                    initial={{ height: 0, opacity: 0 }}
+                    animate={{ height: "auto", opacity: 1 }}
+                    exit={{ height: 0, opacity: 0 }}
+                    transition={{ type: "spring", stiffness: 200, damping: 26 }}
+                  >
+                    <FlavorWheel selected={notes} onToggle={toggleNote} />
+                  </motion.div>
+                ) : null}
+              </AnimatePresence>
+
+              <input
+                className={styles.comment}
+                placeholder="Note (optional): beans, grind, anything"
+                maxLength={500}
+                value={comment}
+                onChange={(event) => setComment(event.target.value)}
+              />
+
+              <AnimatePresence mode="wait" initial={false}>
+                <motion.p
+                  key={tip}
+                  className={styles.tip}
+                  initial={{ opacity: 0, x: 16 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  exit={{ opacity: 0, x: -16 }}
+                  transition={{ duration: 0.2 }}
+                >
+                  <strong>Next time</strong>
+                  {tip}
+                </motion.p>
+              </AnimatePresence>
+
+              {error ? <p className={styles.error}>{error}</p> : null}
+
+              <div className={styles.actions}>
+                <motion.button
+                  type="button"
+                  className={styles.primaryButton}
+                  onClick={() => void save()}
+                  disabled={status === "saving"}
+                  whileHover={{ scale: 1.03 }}
+                  whileTap={{ scale: 0.95 }}
+                >
+                  {status === "saving" ? "Saving…" : "Save to log"}
+                </motion.button>
+                <button
+                  type="button"
+                  className={styles.ghostButton}
+                  onClick={() => setDismissed(true)}
+                >
+                  Skip
+                </button>
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </motion.section>
+    </MotionConfig>
+  );
+}

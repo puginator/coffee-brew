@@ -1,0 +1,81 @@
+import {
+  mutationGeneric as mutation,
+  queryGeneric as query,
+} from "convex/server";
+import { ConvexError, v } from "convex/values";
+import { getAuthUserId } from "@convex-dev/auth/server";
+
+const entryFields = {
+  recipeId: v.string(),
+  recipeSlug: v.string(),
+  recipeTitle: v.string(),
+  brewer: v.string(),
+  coverImageUrl: v.string(),
+  waterGrams: v.number(),
+  doseGrams: v.number(),
+  rating: v.number(),
+  taste: v.number(),
+  notes: v.array(v.string()),
+  comment: v.string(),
+  brewedAt: v.string(),
+};
+
+export const addBrewLog = mutation({
+  args: entryFields,
+  handler: async (ctx, args) => {
+    const ownerId = await getAuthUserId(ctx);
+    if (!ownerId)
+      throw new ConvexError("You're signed out. Sign in again to save.");
+    if (!Number.isInteger(args.rating) || args.rating < 1 || args.rating > 5) {
+      throw new ConvexError("Pick a rating from 1 to 5 stars.");
+    }
+    const id = await ctx.db.insert("brewLogs", {
+      ...args,
+      ownerId,
+      taste: Math.max(-1, Math.min(1, args.taste)),
+      notes: args.notes.slice(0, 12).map((note) => note.slice(0, 40)),
+      comment: args.comment.slice(0, 500),
+    });
+    return id as string;
+  },
+});
+
+export const listMyBrewLogs = query({
+  args: {},
+  handler: async (ctx) => {
+    const ownerId = await getAuthUserId(ctx);
+    if (!ownerId) return [];
+    // ponytail: newest 200 only; paginate if anyone logs more than that.
+    const docs = await ctx.db
+      .query("brewLogs")
+      .withIndex("by_owner_brewed", (q) => q.eq("ownerId", ownerId))
+      .order("desc")
+      .take(200);
+    return docs.map((doc) => ({
+      id: doc._id as string,
+      recipeId: doc.recipeId,
+      recipeSlug: doc.recipeSlug,
+      recipeTitle: doc.recipeTitle,
+      brewer: doc.brewer,
+      coverImageUrl: doc.coverImageUrl,
+      waterGrams: doc.waterGrams,
+      doseGrams: doc.doseGrams,
+      rating: doc.rating,
+      taste: doc.taste,
+      notes: doc.notes,
+      comment: doc.comment,
+      brewedAt: doc.brewedAt,
+    }));
+  },
+});
+
+export const deleteBrewLog = mutation({
+  args: { id: v.id("brewLogs") },
+  handler: async (ctx, args) => {
+    const ownerId = await getAuthUserId(ctx);
+    const doc = await ctx.db.get(args.id);
+    if (!ownerId || !doc || doc.ownerId !== ownerId) return false;
+    await ctx.db.delete(args.id);
+    return true;
+  },
+});
