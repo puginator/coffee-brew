@@ -135,7 +135,7 @@ Expected:
 - Convex schema: `convex/schema.ts`
 - Convex auth config: `convex/auth.config.ts`
 - Convex functions: `convex/recipes.ts`, `convex/shares.ts`, `convex/files.ts`, `convex/users.ts`
-- Convex Auth: `convex/convex.config.ts`, `convex/auth.ts`, `src/lib/serverAuth.ts`, `src/lib/convexAuth.tsx`, `src/proxy.ts`, `src/app/auth/*`
+- Convex Auth: `convex/convex.config.ts`, `convex/auth.ts`, `src/lib/serverAuth.ts`, `src/lib/convexAuth.tsx`, `src/app/auth/*`
 - Data layer: `src/lib/repository.ts`
 - Convex client wrapper: `src/lib/convex/client.ts`
 - Auth hook: `src/components/auth/useAuthState.ts`
