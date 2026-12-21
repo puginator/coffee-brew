@@ -16,6 +16,11 @@ export function scaleRecipeVersion(
 
   const scaledSteps = version.steps.map((step) => ({
     ...step,
+    // Keep amounts written in the text ("Add 75g of water") in step with the scaled targets.
+    instruction:
+      factor === 1
+        ? step.instruction
+        : step.instruction.replace(/(\d+(?:\.\d+)?)\s*g\b/g, (_, grams: string) => `${Math.round(Number(grams) * factor)}g`),
     targetWaterGrams:
       typeof step.targetWaterGrams === "number"
         ? Math.round(step.targetWaterGrams * factor)

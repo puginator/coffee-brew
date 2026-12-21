@@ -12,7 +12,11 @@
       "6": "Total brew time should be between 3:30 - 4:30 minutes"
     },
     "quote": "The Chemex is as aesthetically pleasing as it is able to make delicious, well-rounded coffee for you and your friend(s), -Tim",
-    "brewTimeMin": 4
+    "brewTimeMin": 4,
+    "waterRangeGrams": [
+      300,
+      900
+    ]
   },
   {
     "name": "Clever Dripper",
@@ -27,7 +31,11 @@
       "6": "Place Clever on top of a decanter or large mug at 3:00 minutes to drain"
     },
     "quote": "If you want to brew smart instead of hard, it would be wise of you to brew with the Clever. -Tim",
-    "brewTimeMin": 4
+    "brewTimeMin": 4,
+    "waterRangeGrams": [
+      200,
+      500
+    ]
   },
   {
     "name": "Aeropress",
@@ -42,7 +50,11 @@
       "6": "Set plunger on chamber and press for 30 seconds"
     },
     "quote": "The aeropress is weird, but it's the best way to make coffee for you and your friend(s), -Tim",
-    "brewTimeMin": 3
+    "brewTimeMin": 3,
+    "waterRangeGrams": [
+      150,
+      250
+    ]
   },
   {
     "name": "French Press",
@@ -58,7 +70,11 @@
       "7": "Decant immediately to stop brewing"
     },
     "quote": "The French Press makes coffee with lots of body and sweetness. Profiter avec les autres! -Tim",
-    "brewTimeMin": 4
+    "brewTimeMin": 4,
+    "waterRangeGrams": [
+      300,
+      1000
+    ]
   },
   {
     "name": "Kalita Wave",
@@ -73,7 +89,11 @@
       "6": "Total brew time should be between 3 - 4 minutes"
     },
     "quote": "Don't quote me on this, but the Kalita Wave is 100% foolproof. You'll always get lots of clarity and sweetness -Tim",
-    "brewTimeMin": 4
+    "brewTimeMin": 4,
+    "waterRangeGrams": [
+      250,
+      600
+    ]
   },
   {
     "name": "Hario V60",
@@ -88,7 +108,11 @@
       "6": "Total brew time should be between 2:30 - 3:30 minutes"
     },
     "quote": "The V60 makes wonderfully bright cups & offers lots of variety base on your technique -Tim",
-    "brewTimeMin": 3
+    "brewTimeMin": 3,
+    "waterRangeGrams": [
+      200,
+      500
+    ]
   },
   {
     "name": "Coffee Brewer",
@@ -102,7 +126,11 @@
       "5": "Enjoy your coffee"
     },
     "quote": "Lots of coffee fanatics believe that single cup brewing is the best way to make delicious coffee. I don't think it's about the size of the brewer, though, it's how you use it. -Tim",
-    "brewTimeMin": 6
+    "brewTimeMin": 6,
+    "waterRangeGrams": [
+      700,
+      1800
+    ]
   },
   {
     "name": "Moka Pot",
@@ -119,7 +147,11 @@
       "7": "Serve right away and enjoy"
     },
     "quote": "Stovetop espresso, Italian-kitchen style: bold and syrupy. Pull it off the heat early.",
-    "brewTimeMin": 5
+    "brewTimeMin": 5,
+    "waterRangeGrams": [
+      300,
+      300
+    ]
   },
   {
     "name": "Hario Switch",
@@ -136,7 +168,11 @@
       "7": "Total brew time should be around 3:00 - 3:30"
     },
     "quote": "Immersion body with pour-over clarity, all with the flick of a switch.",
-    "brewTimeMin": 3
+    "brewTimeMin": 3,
+    "waterRangeGrams": [
+      200,
+      360
+    ]
   },
   {
     "name": "Fellow Aiden",
@@ -152,7 +188,11 @@
       "6": "Swirl the carafe and serve"
     },
     "quote": "Pour-over care at batch-brew scale. Set it, walk away, come back to a great pot.",
-    "brewTimeMin": 6
+    "brewTimeMin": 6,
+    "waterRangeGrams": [
+      300,
+      1500
+    ]
   },
   {
     "name": "Fellow Stagg",
@@ -169,7 +209,11 @@
       "7": "Total brew time should be between 3:00 - 3:30"
     },
     "quote": "Double walls hold the heat; the flat bed keeps the extraction even.",
-    "brewTimeMin": 3
+    "brewTimeMin": 3,
+    "waterRangeGrams": [
+      200,
+      600
+    ]
   },
   {
     "name": "Espresso",
@@ -186,6 +230,10 @@
       "7": "Serve right away and enjoy"
     },
     "quote": "Eighteen in, thirty-six out. Dial it in by taste, not just the timer.",
-    "brewTimeMin": 1
+    "brewTimeMin": 1,
+    "waterRangeGrams": [
+      36,
+      36
+    ]
   }
 ]

@@ -1,9 +1,20 @@
 "use client";
 
-import { type CSSProperties, useEffect, useMemo, useRef, useState } from "react";
-import { createInitialSession, getNextStepIndex, getPrevStepIndex } from "@/lib/brew/session";
+import {
+  type CSSProperties,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
+import {
+  createInitialSession,
+  getNextStepIndex,
+  getPrevStepIndex,
+} from "@/lib/brew/session";
 import { formatSeconds, toRatioLabel } from "@/lib/brew/format";
 import { scaleRecipeVersion } from "@/lib/brew/scaling";
+import { clampWater, getWaterRange, isFixedSize } from "@/lib/brew/capacity";
 import styles from "@/styles/brew.module.css";
 import type { Recipe, RecipeStep } from "@/lib/types";
 
@@ -40,7 +51,9 @@ function toPositiveNumber(value: number | null | undefined) {
 }
 
 function isPrepLikeInstruction(instruction: string) {
-  return heatPrepPattern.test(instruction) || filterPrepPattern.test(instruction);
+  return (
+    heatPrepPattern.test(instruction) || filterPrepPattern.test(instruction)
+  );
 }
 
 function isPrepLikeStep(step: RecipeStep) {
@@ -67,8 +80,12 @@ function buildPrepChecklist(
     ...allSteps.map((step) => step.instruction),
   ];
 
-  const hasHeatTask = allInstructions.some((instruction) => heatPrepPattern.test(instruction));
-  const hasFilterTask = allInstructions.some((instruction) => filterPrepPattern.test(instruction));
+  const hasHeatTask = allInstructions.some((instruction) =>
+    heatPrepPattern.test(instruction),
+  );
+  const hasFilterTask = allInstructions.some((instruction) =>
+    filterPrepPattern.test(instruction),
+  );
 
   if (!hasHeatTask) {
     uniqueItems.set("prep-default-heat-water", {
@@ -102,13 +119,22 @@ function buildStepPlan(steps: RecipeStep[]): PlannedStep[] {
     const nextStart = toPositiveNumber(nextStep?.windowStartSec);
 
     const fallbackDuration = step.type === "pour" ? 18 : 30;
-    const endByDuration = durationFromStep !== null ? startSec + durationFromStep : null;
-    const endByNextStart = nextStart !== null && nextStart > startSec ? nextStart : null;
-    const rawEnd = explicitEnd ?? endByDuration ?? endByNextStart ?? startSec + fallbackDuration;
+    const endByDuration =
+      durationFromStep !== null ? startSec + durationFromStep : null;
+    const endByNextStart =
+      nextStart !== null && nextStart > startSec ? nextStart : null;
+    const rawEnd =
+      explicitEnd ??
+      endByDuration ??
+      endByNextStart ??
+      startSec + fallbackDuration;
     const endSec = Math.max(startSec + 1, rawEnd);
 
     const targetWater = toPositiveNumber(step.targetWaterGrams);
-    const pourDelta = targetWater !== null ? Math.max(0, targetWater - (lastPourTarget ?? 0)) : null;
+    const pourDelta =
+      targetWater !== null
+        ? Math.max(0, targetWater - (lastPourTarget ?? 0))
+        : null;
 
     plan.push({
       index,
@@ -134,22 +160,33 @@ function playCompletionChime() {
 
   const AudioCtor =
     window.AudioContext ||
-    (window as Window & { webkitAudioContext?: typeof window.AudioContext }).webkitAudioContext;
+    (window as Window & { webkitAudioContext?: typeof window.AudioContext })
+      .webkitAudioContext;
 
   if (!AudioCtor) return;
 
   const audioContext = new AudioCtor();
   void audioContext.resume();
 
-  const playTone = (frequency: number, startOffset: number, duration: number) => {
+  const playTone = (
+    frequency: number,
+    startOffset: number,
+    duration: number,
+  ) => {
     const oscillator = audioContext.createOscillator();
     const gainNode = audioContext.createGain();
 
     oscillator.type = "triangle";
     oscillator.frequency.value = frequency;
 
-    gainNode.gain.setValueAtTime(0.0001, audioContext.currentTime + startOffset);
-    gainNode.gain.exponentialRampToValueAtTime(0.07, audioContext.currentTime + startOffset + 0.02);
+    gainNode.gain.setValueAtTime(
+      0.0001,
+      audioContext.currentTime + startOffset,
+    );
+    gainNode.gain.exponentialRampToValueAtTime(
+      0.07,
+      audioContext.currentTime + startOffset + 0.02,
+    );
     gainNode.gain.exponentialRampToValueAtTime(
       0.0001,
       audioContext.currentTime + startOffset + duration,
@@ -218,7 +255,10 @@ function getDirective(stepPlan: PlannedStep, promptStyle: PromptStyle): string {
 
 function summarizeStep(stepPlan: PlannedStep): string {
   const { step, pourDelta } = stepPlan;
-  const parts = [`${formatSeconds(stepPlan.startSec)}`, step.type.toUpperCase()];
+  const parts = [
+    `${formatSeconds(stepPlan.startSec)}`,
+    step.type.toUpperCase(),
+  ];
   const targetWater = toPositiveNumber(step.targetWaterGrams);
 
   if (targetWater !== null) {
@@ -233,11 +273,18 @@ function summarizeStep(stepPlan: PlannedStep): string {
 
 export function BrewSessionPlayer({ recipe }: BrewSessionPlayerProps) {
   const activeVersion =
-    recipe.versions.find((version) => version.id === recipe.activeVersionId) ?? recipe.versions[0];
+    recipe.versions.find((version) => version.id === recipe.activeVersionId) ??
+    recipe.versions[0];
 
-  const [targetWaterGrams, setTargetWaterGrams] = useState(activeVersion.baseWaterGrams);
-  const [targetRatio, setTargetRatio] = useState(activeVersion.baseWaterGrams / activeVersion.baseDoseGrams);
-  const [session, setSession] = useState(() => createInitialSession(recipe.id, activeVersion));
+  const [targetWaterGrams, setTargetWaterGrams] = useState(
+    activeVersion.baseWaterGrams,
+  );
+  const [targetRatio, setTargetRatio] = useState(
+    activeVersion.baseWaterGrams / activeVersion.baseDoseGrams,
+  );
+  const [session, setSession] = useState(() =>
+    createInitialSession(recipe.id, activeVersion),
+  );
   const [promptStyle, setPromptStyle] = useState<PromptStyle>("barista");
   const [enableSoundCue, setEnableSoundCue] = useState(true);
   const [enableHapticCue, setEnableHapticCue] = useState(true);
@@ -247,13 +294,24 @@ export function BrewSessionPlayer({ recipe }: BrewSessionPlayerProps) {
 
   const completionCueStepRef = useRef<string | null>(null);
 
+  const waterRange = useMemo(
+    () => getWaterRange(recipe.brewer, activeVersion.baseWaterGrams),
+    [activeVersion.baseWaterGrams, recipe.brewer],
+  );
+  const fixedSize = isFixedSize(waterRange);
+  // The input keeps what's typed; the recipe only ever uses an amount the brewer can hold.
+  const effectiveWaterGrams = clampWater(targetWaterGrams, waterRange);
+  const sizePresets = [0.5, 1, 1.5, 2]
+    .map((factor) => Math.round(activeVersion.baseWaterGrams * factor))
+    .filter((grams) => grams >= waterRange.min && grams <= waterRange.max);
+
   const scaledVersion = useMemo(
     () =>
       scaleRecipeVersion(activeVersion, {
-        targetWaterGrams,
+        targetWaterGrams: effectiveWaterGrams,
         targetRatio,
       }),
-    [activeVersion, targetRatio, targetWaterGrams],
+    [activeVersion, targetRatio, effectiveWaterGrams],
   );
 
   const prepLikeSteps = useMemo(
@@ -267,7 +325,12 @@ export function BrewSessionPlayer({ recipe }: BrewSessionPlayerProps) {
   );
 
   const prepChecklist = useMemo(
-    () => buildPrepChecklist(prepLikeSteps, scaledVersion.steps, scaledVersion.targetTempC),
+    () =>
+      buildPrepChecklist(
+        prepLikeSteps,
+        scaledVersion.steps,
+        scaledVersion.targetTempC,
+      ),
     [prepLikeSteps, scaledVersion.steps, scaledVersion.targetTempC],
   );
 
@@ -275,11 +338,46 @@ export function BrewSessionPlayer({ recipe }: BrewSessionPlayerProps) {
   const stepCount = stepPlan.length;
   const currentPlannedStep = stepPlan[session.currentStepIndex] ?? null;
   const currentStep = currentPlannedStep?.step ?? null;
-  const upcomingSteps = stepPlan.slice(session.currentStepIndex + 1, session.currentStepIndex + 4);
+  const upcomingSteps = stepPlan.slice(
+    session.currentStepIndex + 1,
+    session.currentStepIndex + 4,
+  );
   const nextPlannedStep = upcomingSteps[0] ?? null;
   const totalTimelineSec = stepPlan[stepPlan.length - 1]?.endSec ?? 0;
   const prepStepCount = prepChecklist.length;
   const allPrepChecked = prepChecks.length > 0 && prepChecks.every(Boolean);
+
+  const keepAwake = prepReady && !session.isPaused && !session.isComplete;
+
+  useEffect(() => {
+    // Keep the screen on while the timer runs. Browsers drop the lock when the tab is hidden,
+    // so take it again when the page comes back.
+    if (
+      !keepAwake ||
+      typeof navigator === "undefined" ||
+      !("wakeLock" in navigator)
+    )
+      return;
+    let lock: WakeLockSentinel | null = null;
+    let cancelled = false;
+    const acquire = async () => {
+      if (document.visibilityState !== "visible") return;
+      try {
+        const next = await navigator.wakeLock.request("screen");
+        if (cancelled) void next.release();
+        else lock = next;
+      } catch {
+        // Denied (low battery, unsupported context). The brew still works; the screen may dim.
+      }
+    };
+    void acquire();
+    document.addEventListener("visibilitychange", acquire);
+    return () => {
+      cancelled = true;
+      document.removeEventListener("visibilitychange", acquire);
+      void lock?.release();
+    };
+  }, [keepAwake]);
 
   useEffect(() => {
     setPrepChecks(Array.from({ length: prepStepCount }, () => false));
@@ -305,7 +403,10 @@ export function BrewSessionPlayer({ recipe }: BrewSessionPlayerProps) {
         storedAt: string;
       };
 
-      if (Date.now() - new Date(parsed.storedAt).getTime() < 24 * 60 * 60 * 1000) {
+      if (
+        Date.now() - new Date(parsed.storedAt).getTime() <
+        24 * 60 * 60 * 1000
+      ) {
         setSession({
           ...parsed.session,
           autoAdvance: true,
@@ -313,7 +414,10 @@ export function BrewSessionPlayer({ recipe }: BrewSessionPlayerProps) {
         setTargetWaterGrams(parsed.targetWaterGrams);
         setTargetRatio(parsed.targetRatio);
 
-        if (parsed.promptStyle === "barista" || parsed.promptStyle === "plain") {
+        if (
+          parsed.promptStyle === "barista" ||
+          parsed.promptStyle === "plain"
+        ) {
           setPromptStyle(parsed.promptStyle);
         }
         if (typeof parsed.enableSoundCue === "boolean") {
@@ -408,10 +512,18 @@ export function BrewSessionPlayer({ recipe }: BrewSessionPlayerProps) {
     if (enableHapticCue) {
       triggerHapticFeedback();
     }
-  }, [currentPlannedStep, currentStep, enableHapticCue, enableSoundCue, prepReady, session.elapsedSec]);
+  }, [
+    currentPlannedStep,
+    currentStep,
+    enableHapticCue,
+    enableSoundCue,
+    prepReady,
+    session.elapsedSec,
+  ]);
 
   useEffect(() => {
-    if (!prepReady || session.isComplete || session.isPaused || !stepCount) return;
+    if (!prepReady || session.isComplete || session.isPaused || !stepCount)
+      return;
 
     setSession((prev) => {
       const planned = stepPlan[prev.currentStepIndex];
@@ -434,10 +546,20 @@ export function BrewSessionPlayer({ recipe }: BrewSessionPlayerProps) {
         ...prev,
         currentStepIndex: nextIndex,
         stepElapsedSec: 0,
-        elapsedSec: Math.max(prev.elapsedSec, nextPlanned?.startSec ?? prev.elapsedSec),
+        elapsedSec: Math.max(
+          prev.elapsedSec,
+          nextPlanned?.startSec ?? prev.elapsedSec,
+        ),
       };
     });
-  }, [prepReady, session.elapsedSec, session.isComplete, session.isPaused, stepCount, stepPlan]);
+  }, [
+    prepReady,
+    session.elapsedSec,
+    session.isComplete,
+    session.isPaused,
+    stepCount,
+    stepPlan,
+  ]);
 
   useEffect(() => {
     setSessionNotice("");
@@ -515,7 +637,10 @@ export function BrewSessionPlayer({ recipe }: BrewSessionPlayerProps) {
       return {
         ...prev,
         currentStepIndex: nextIndex,
-        elapsedSec: Math.max(prev.elapsedSec, nextPlanned?.startSec ?? prev.elapsedSec),
+        elapsedSec: Math.max(
+          prev.elapsedSec,
+          nextPlanned?.startSec ?? prev.elapsedSec,
+        ),
         stepElapsedSec: 0,
       };
     });
@@ -539,12 +664,18 @@ export function BrewSessionPlayer({ recipe }: BrewSessionPlayerProps) {
   const progressPct = currentPlannedStep
     ? Math.min(
         100,
-        (Math.max(0, session.elapsedSec - currentPlannedStep.startSec) / currentPlannedStep.durationSec) * 100,
+        (Math.max(0, session.elapsedSec - currentPlannedStep.startSec) /
+          currentPlannedStep.durationSec) *
+          100,
       )
     : 0;
 
-  const directive = currentPlannedStep ? getDirective(currentPlannedStep, promptStyle) : "";
-  const isCurrentStepComplete = currentPlannedStep ? session.elapsedSec >= currentPlannedStep.endSec : false;
+  const directive = currentPlannedStep
+    ? getDirective(currentPlannedStep, promptStyle)
+    : "";
+  const isCurrentStepComplete = currentPlannedStep
+    ? session.elapsedSec >= currentPlannedStep.endSec
+    : false;
 
   return (
     <div className={styles.brewLayout}>
@@ -553,10 +684,16 @@ export function BrewSessionPlayer({ recipe }: BrewSessionPlayerProps) {
         {prepStepCount ? (
           <div className={styles.prepPanel}>
             <h3>Before You Start</h3>
-            <p>Complete prep setup first, including heating water and filter setup. Timer starts after this checklist.</p>
+            <p>
+              Complete prep setup first, including heating water and filter
+              setup. Timer starts after this checklist.
+            </p>
             <ol className={styles.prepList}>
               {prepChecklist.map((item, index) => (
-                <li key={item.id} className={prepChecks[index] ? styles.prepDone : undefined}>
+                <li
+                  key={item.id}
+                  className={prepChecks[index] ? styles.prepDone : undefined}
+                >
                   <label>
                     <input
                       type="checkbox"
@@ -564,7 +701,9 @@ export function BrewSessionPlayer({ recipe }: BrewSessionPlayerProps) {
                       disabled={prepReady}
                       onChange={(event) => {
                         setPrepChecks((prev) =>
-                          prev.map((entry, entryIndex) => (entryIndex === index ? event.target.checked : entry)),
+                          prev.map((entry, entryIndex) =>
+                            entryIndex === index ? event.target.checked : entry,
+                          ),
                         );
                       }}
                     />
@@ -574,7 +713,9 @@ export function BrewSessionPlayer({ recipe }: BrewSessionPlayerProps) {
               ))}
             </ol>
             {prepReady ? (
-              <p className={styles.prepReady}>Prep complete. Start brew flow when ready.</p>
+              <p className={styles.prepReady}>
+                Prep complete. Start brew flow when ready.
+              </p>
             ) : (
               <button
                 type="button"
@@ -592,31 +733,67 @@ export function BrewSessionPlayer({ recipe }: BrewSessionPlayerProps) {
         ) : null}
 
         <div className={styles.tweakGrid}>
-          <label>
-            Target Water (g)
-            <input
-              type="number"
-              min={100}
-              value={targetWaterGrams}
-              onChange={(event) => setTargetWaterGrams(Number(event.target.value))}
-            />
-          </label>
-          <label>
-            Ratio (water:dose)
-            <input
-              type="number"
-              min={10}
-              max={20}
-              step={0.1}
-              value={targetRatio.toFixed(1)}
-              onChange={(event) => setTargetRatio(Number(event.target.value))}
-            />
-          </label>
+          {fixedSize ? (
+            <p>
+              Fixed size: this brewer makes {waterRange.min}g per brew.
+            </p>
+          ) : (
+            <label>
+              Target Water (g)
+              <input
+                type="number"
+                min={waterRange.min}
+                max={waterRange.max}
+                step={10}
+                value={targetWaterGrams}
+                onChange={(event) =>
+                  setTargetWaterGrams(Number(event.target.value))
+                }
+                onBlur={() => setTargetWaterGrams(effectiveWaterGrams)}
+              />
+              <small>
+                {targetWaterGrams !== effectiveWaterGrams
+                  ? `This brewer holds ${waterRange.min}–${waterRange.max}g. Using ${effectiveWaterGrams}g.`
+                  : `${waterRange.min}–${waterRange.max}g fits this brewer.`}
+              </small>
+              {sizePresets.length > 1 ? (
+                <span className={styles.toggleGroup}>
+                  {sizePresets.map((grams) => (
+                    <button
+                      key={grams}
+                      type="button"
+                      aria-pressed={effectiveWaterGrams === grams}
+                      onClick={() => setTargetWaterGrams(grams)}
+                    >
+                      {grams === activeVersion.baseWaterGrams
+                        ? `${grams}g (recipe)`
+                        : `${grams}g`}
+                    </button>
+                  ))}
+                </span>
+              ) : null}
+            </label>
+          )}
+          {fixedSize ? null : (
+            <label>
+              Ratio (water:dose)
+              <input
+                type="number"
+                min={10}
+                max={20}
+                step={0.1}
+                value={targetRatio.toFixed(1)}
+                onChange={(event) => setTargetRatio(Number(event.target.value))}
+              />
+            </label>
+          )}
           <label>
             Prompt Style
             <select
               value={promptStyle}
-              onChange={(event) => setPromptStyle(event.target.value as PromptStyle)}
+              onChange={(event) =>
+                setPromptStyle(event.target.value as PromptStyle)
+              }
             >
               <option value="barista">Barista Coach</option>
               <option value="plain">Simple Prompt</option>
@@ -647,17 +824,30 @@ export function BrewSessionPlayer({ recipe }: BrewSessionPlayerProps) {
           Scaled dose: <strong>{scaledVersion.baseDoseGrams}g</strong>
         </p>
         <p>
-          Ratio: <strong>{toRatioLabel(scaledVersion.baseWaterGrams, scaledVersion.baseDoseGrams)}</strong>
+          Ratio:{" "}
+          <strong>
+            {toRatioLabel(
+              scaledVersion.baseWaterGrams,
+              scaledVersion.baseDoseGrams,
+            )}
+          </strong>
         </p>
         <p className={styles.progressText}>
-          Timeline: {formatSeconds(Math.min(session.elapsedSec, totalTimelineSec))} / {formatSeconds(totalTimelineSec)}
+          Timeline:{" "}
+          {formatSeconds(Math.min(session.elapsedSec, totalTimelineSec))} /{" "}
+          {formatSeconds(totalTimelineSec)}
         </p>
 
         <div className={styles.progressTrack}>
-          <span style={{ width: `${Math.round(((session.currentStepIndex + 1) / Math.max(1, stepCount)) * 100)}%` }} />
+          <span
+            style={{
+              width: `${Math.round(((session.currentStepIndex + 1) / Math.max(1, stepCount)) * 100)}%`,
+            }}
+          />
         </div>
         <p className={styles.progressText}>
-          Step {Math.min(session.currentStepIndex + 1, Math.max(1, stepCount))} of {Math.max(1, stepCount)}
+          Step {Math.min(session.currentStepIndex + 1, Math.max(1, stepCount))}{" "}
+          of {Math.max(1, stepCount)}
         </p>
 
         <h3 className={styles.sidebarHeading}>Up Next</h3>
@@ -680,9 +870,14 @@ export function BrewSessionPlayer({ recipe }: BrewSessionPlayerProps) {
         <div className={styles.playerTop}>
           <div>
             <h2>{recipe.title}</h2>
-            <p className={styles.sessionMeta}>Live Elapsed {formatSeconds(session.elapsedSec)}</p>
+            <p className={styles.sessionMeta}>
+              Live Elapsed {formatSeconds(session.elapsedSec)}
+            </p>
           </div>
-          <div className={styles.progressRing} style={{ "--progress": `${progressPct}%` } as CSSProperties}>
+          <div
+            className={styles.progressRing}
+            style={{ "--progress": `${progressPct}%` } as CSSProperties}
+          >
             {formatSeconds(currentCountdown)}
           </div>
         </div>
@@ -691,7 +886,8 @@ export function BrewSessionPlayer({ recipe }: BrewSessionPlayerProps) {
           <div className={styles.completeBanner}>
             <h3>Brew Complete</h3>
             <p>
-              Final spec: {scaledVersion.baseWaterGrams}g water / {scaledVersion.baseDoseGrams}g coffee
+              Final spec: {scaledVersion.baseWaterGrams}g water /{" "}
+              {scaledVersion.baseDoseGrams}g coffee
             </p>
           </div>
         ) : null}
@@ -702,8 +898,13 @@ export function BrewSessionPlayer({ recipe }: BrewSessionPlayerProps) {
               <h3>Prep Stage</h3>
               <span className={styles.statusPending}>Waiting</span>
             </div>
-            <p className={styles.directive}>Finish prep checklist, then start the brew flow.</p>
-            <p>Prep steps are intentionally not timed so you can get setup right before brewing.</p>
+            <p className={styles.directive}>
+              Finish prep checklist, then start the brew flow.
+            </p>
+            <p>
+              Prep steps are intentionally not timed so you can get setup right
+              before brewing.
+            </p>
           </article>
         ) : null}
 
@@ -711,9 +912,16 @@ export function BrewSessionPlayer({ recipe }: BrewSessionPlayerProps) {
           <article className={styles.stepCard}>
             <div className={styles.nowHeader}>
               <h3>
-                Step {session.currentStepIndex + 1} · {currentStep.type.toUpperCase()}
+                Step {session.currentStepIndex + 1} ·{" "}
+                {currentStep.type.toUpperCase()}
               </h3>
-              <span className={isCurrentStepComplete ? styles.statusDone : styles.statusPending}>
+              <span
+                className={
+                  isCurrentStepComplete
+                    ? styles.statusDone
+                    : styles.statusPending
+                }
+              >
                 {isCurrentStepComplete ? "Complete" : "Live"}
               </span>
             </div>
@@ -726,13 +934,19 @@ export function BrewSessionPlayer({ recipe }: BrewSessionPlayerProps) {
                   Target {toPositiveNumber(currentStep.targetWaterGrams)}g total
                 </span>
               ) : null}
-              {currentPlannedStep.pourDelta !== null && currentPlannedStep.pourDelta > 0 ? (
-                <span className={styles.metaItem}>Add +{currentPlannedStep.pourDelta}g this step</span>
+              {currentPlannedStep.pourDelta !== null &&
+              currentPlannedStep.pourDelta > 0 ? (
+                <span className={styles.metaItem}>
+                  Add +{currentPlannedStep.pourDelta}g this step
+                </span>
               ) : null}
               <span className={styles.metaItemDone}>
-                {formatSeconds(currentPlannedStep.startSec)} to {formatSeconds(currentPlannedStep.endSec)}
+                {formatSeconds(currentPlannedStep.startSec)} to{" "}
+                {formatSeconds(currentPlannedStep.endSec)}
               </span>
-              {currentStep.tips ? <span className={styles.metaItem}>Tip: {currentStep.tips}</span> : null}
+              {currentStep.tips ? (
+                <span className={styles.metaItem}>Tip: {currentStep.tips}</span>
+              ) : null}
             </div>
           </article>
         ) : null}
@@ -743,7 +957,9 @@ export function BrewSessionPlayer({ recipe }: BrewSessionPlayerProps) {
               <h3>No Brew Steps</h3>
               <span className={styles.statusDone}>Ready</span>
             </div>
-            <p className={styles.directive}>This recipe only contains prep instructions.</p>
+            <p className={styles.directive}>
+              This recipe only contains prep instructions.
+            </p>
           </article>
         ) : null}
 
@@ -767,7 +983,9 @@ export function BrewSessionPlayer({ recipe }: BrewSessionPlayerProps) {
           <button
             type="button"
             disabled={!prepReady || !stepCount}
-            onClick={() => setSession((prev) => ({ ...prev, isPaused: !prev.isPaused }))}
+            onClick={() =>
+              setSession((prev) => ({ ...prev, isPaused: !prev.isPaused }))
+            }
           >
             {!prepReady ? "Prep First" : session.isPaused ? "Start" : "Pause"}
           </button>
@@ -779,11 +997,17 @@ export function BrewSessionPlayer({ recipe }: BrewSessionPlayerProps) {
           >
             Skip Step
           </button>
-          <button type="button" className={styles.secondary} onClick={resetSession}>
+          <button
+            type="button"
+            className={styles.secondary}
+            onClick={resetSession}
+          >
             Restart
           </button>
         </div>
-        {sessionNotice ? <p className={styles.sessionNotice}>{sessionNotice}</p> : null}
+        {sessionNotice ? (
+          <p className={styles.sessionNotice}>{sessionNotice}</p>
+        ) : null}
       </section>
     </div>
   );
