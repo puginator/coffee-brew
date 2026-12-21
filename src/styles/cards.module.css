@@ -1219,14 +1219,159 @@
 }
 
 /* ==========================================================================
-   LIBRARY DECK TOOLBAR & FILTER CHIPS
+   LIBRARY DECK TOOLBAR, ARCHETYPE FILTERS & WAX-PACK DRAW MODAL
    ========================================================================== */
+.introTop {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.85rem;
+}
+
+.drawButton {
+  background: linear-gradient(130deg, #231811, #3c291c);
+  color: #f6c945;
+  border: 1.5px solid #231811;
+  border-radius: 999px;
+  padding: 0.58rem 1.05rem;
+  font-weight: 800;
+  font-size: 0.84rem;
+  letter-spacing: 0.03em;
+  box-shadow: 0 8px 20px rgba(35, 24, 17, 0.22);
+  white-space: nowrap;
+}
+
+.drawButton:hover {
+  box-shadow: 0 10px 24px rgba(35, 24, 17, 0.3);
+}
+
 .libraryToolbar {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 0.75rem;
+}
+
+.filterRow {
+  margin-top: 0.75rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.42rem;
+}
+
+.filterPill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.38rem;
+  background: rgba(255, 253, 247, 0.85);
+  border: 1px solid var(--line);
+  color: var(--ink-soft);
+  border-radius: 999px;
+  padding: 0.34rem 0.72rem;
+  font-size: 0.78rem;
+  font-weight: 700;
+  box-shadow: none;
+}
+
+.filterPill[data-active="true"] {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+
+.filterPillHolo[data-active="true"] {
+  background: linear-gradient(120deg, #fbcfe8, #fef08a, #99f6e4);
+  border-color: #231811;
+  color: #231811;
+}
+
+.filterCount {
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  opacity: 0.8;
+}
+
+.drawBackdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  background: rgba(20, 13, 9, 0.72);
+  backdrop-filter: blur(6px);
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+  overflow-y: auto;
+}
+
+.drawModal {
+  width: min(420px, 100%);
+  background: linear-gradient(165deg, #fbf4e4, #efe2c8);
+  border: 2px solid #231811;
+  border-radius: 22px;
+  padding: 1rem 1.05rem 1.1rem;
+  box-shadow: 0 28px 60px rgba(0, 0, 0, 0.45);
+  display: grid;
+  gap: 0.85rem;
+}
+
+.drawModalHead {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.drawModalHead h2 {
+  margin: 0.1rem 0 0;
+  font-size: 1.3rem;
+  line-height: 1.05;
+}
+
+.drawKicker {
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  color: var(--accent);
+}
+
+.drawClose {
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border-radius: 50%;
+  background: #fffdf7;
+  color: var(--ink);
+  border: 1px solid var(--line);
+  font-size: 1.25rem;
+  line-height: 1;
+  box-shadow: none;
+  flex-shrink: 0;
+}
+
+.drawCardWrap {
+  width: 100%;
+}
+
+.drawActions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem;
+}
+
+.drawActions a,
+.drawActions button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 38px;
+  padding: 0.45rem 0.95rem;
+  border-radius: 999px;
+  font-size: 0.84rem;
+  font-weight: 700;
 }
 
 .deckToggles {

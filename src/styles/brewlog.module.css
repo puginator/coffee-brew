@@ -328,7 +328,24 @@
   padding: 1rem 0 0.5rem;
   display: grid;
   justify-items: center;
-  gap: 0.5rem;
+  gap: 0.65rem;
+}
+
+.unlockBanner {
+  margin: 0;
+  padding: 0.4rem 0.85rem;
+  border-radius: 999px;
+  border: 1.5px solid #231811;
+  background: linear-gradient(120deg, #fbcfe8, #fef08a, #99f6e4);
+  color: #231811;
+  font-family: var(--font-mono);
+  font-size: 0.76rem;
+  font-weight: 700;
+}
+
+.revealCardWrap {
+  width: min(295px, 100%);
+  margin: 0.25rem auto;
 }
 
 .check {
@@ -496,4 +513,277 @@
 
 .face {
   margin-right: 0.35rem;
+}
+
+/* Brew Log Filters & Actions */
+.logFilters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.42rem;
+  margin-bottom: 0.9rem;
+}
+
+.logFilterChip {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  color: var(--ink-soft);
+  border-radius: 999px;
+  padding: 0.32rem 0.72rem;
+  font-size: 0.78rem;
+  font-weight: 700;
+  box-shadow: none;
+}
+
+.logFilterChip[data-active="true"] {
+  background: #231811;
+  border-color: #231811;
+  color: #fff8eb;
+}
+
+.logTitleGroup {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+}
+
+.logHoloTag {
+  font-family: var(--font-mono);
+  font-size: 0.6rem;
+  font-weight: 700;
+  padding: 0.1rem 0.42rem;
+  border-radius: 4px;
+  border: 1px solid #231811;
+  background: linear-gradient(120deg, #fbcfe8, #fef08a, #99f6e4);
+  color: #231811;
+}
+
+.logItemActions {
+  margin-top: 0.4rem;
+}
+
+.brewAgainLink {
+  display: inline-flex;
+  align-items: center;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--accent);
+}
+
+.brewAgainLink:hover {
+  text-decoration: underline;
+}
+
+/* Collector Passport (/profile) */
+.passportPage {
+  display: grid;
+  gap: 1.25rem;
+}
+
+.passportHeader {
+  background:
+    radial-gradient(circle at 10% 0%, rgba(246, 201, 69, 0.2), transparent 55%),
+    linear-gradient(155deg, #251a14, #17100c);
+  color: #fff6e5;
+  border: 2px solid #c99a45;
+  border-radius: 22px;
+  padding: 1.25rem 1.35rem;
+  box-shadow: 0 20px 42px rgba(24, 15, 9, 0.28);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+}
+
+.passportIdentity {
+  display: grid;
+  gap: 0.25rem;
+}
+
+.passportTier {
+  display: inline-block;
+  width: fit-content;
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  padding: 0.16rem 0.52rem;
+  border-radius: 999px;
+  background: rgba(246, 201, 69, 0.18);
+  border: 1px solid #e4b65c;
+  color: #f6c945;
+}
+
+.passportSubtitle {
+  margin: 0;
+  color: #d7c3a1;
+  max-width: 46ch;
+}
+
+.passportAccount {
+  display: grid;
+  gap: 0.55rem;
+  justify-items: end;
+}
+
+.accountEmail {
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  color: #e6d4b5;
+}
+
+.accountActions {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.passportAccount .ghostButton {
+  border-color: rgba(246, 201, 69, 0.45);
+  color: #fff6e5;
+}
+
+.passportLink {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.46rem 0.9rem;
+  border-radius: 999px;
+  background: #f6c945;
+  color: #231811;
+  font-weight: 800;
+  font-size: 0.82rem;
+  border: 1.5px solid #231811;
+}
+
+.stampBookHead {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+
+.stampBookHead h2 {
+  margin: 0 0 0.2rem;
+}
+
+.stampGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(156px, 1fr));
+  gap: 0.85rem;
+}
+
+.stampSlot {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  padding: 0.58rem;
+  border-radius: 14px;
+  border: 1.5px solid #cbb18d;
+  background: #fbf4e4;
+  transition: transform 140ms ease, box-shadow 140ms ease;
+}
+
+.stampSlot:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 12px 24px rgba(27, 17, 10, 0.16);
+}
+
+.stampSlotEmpty {
+  opacity: 0.74;
+  border-style: dashed;
+}
+
+.stampSlotEmpty .stampArtWrap {
+  filter: grayscale(0.75) opacity(0.65);
+}
+
+.stampSlotStamped {
+  border-color: #b93822;
+}
+
+.stampSlotHolo {
+  border-color: #231811;
+  background: linear-gradient(135deg, #f7edd9, #e5f3fb, #fbe6f2, #f7efc9);
+  box-shadow: 0 10px 22px rgba(130, 210, 255, 0.25);
+}
+
+.stampSlotGold {
+  border-color: #b58429;
+  background: linear-gradient(135deg, #f7e2a4, #fff6d6, #e5bd60);
+  box-shadow: 0 10px 24px rgba(245, 184, 46, 0.34);
+}
+
+.stampSlotTop {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-family: var(--font-mono);
+  font-size: 0.65rem;
+  font-weight: 700;
+}
+
+.stampNum {
+  color: #6b4e35;
+}
+
+.stampBadge {
+  padding: 0.08rem 0.36rem;
+  border-radius: 4px;
+  border: 1px solid #b59b78;
+  background: #fffdf7;
+  color: #5b402a;
+}
+
+.stampBadgeHolo {
+  border-color: #231811;
+  color: #231811;
+  background: linear-gradient(120deg, #fbcfe8, #fef08a, #99f6e4);
+}
+
+.stampBadgeGold {
+  border-color: #231811;
+  color: #231811;
+  background: linear-gradient(120deg, #fde68a, #f59e0b);
+}
+
+.stampArtWrap {
+  position: relative;
+  height: 104px;
+  border-radius: 8px;
+  border: 1.5px solid #231811;
+  overflow: hidden;
+}
+
+.stampArtImg {
+  object-fit: contain;
+  padding: 8px;
+}
+
+.stampFoot {
+  display: grid;
+  gap: 0.08rem;
+}
+
+.stampFoot strong {
+  font-family: var(--font-display);
+  font-size: 0.78rem;
+  line-height: 1.1;
+  color: #211710;
+}
+
+.stampFoot span {
+  font-family: var(--font-mono);
+  font-size: 0.64rem;
+  color: #6b4e35;
+}
+
+@media (max-width: 720px) {
+  .passportAccount {
+    justify-items: start;
+  }
 }

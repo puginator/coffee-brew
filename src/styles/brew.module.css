@@ -170,26 +170,153 @@
 .playerTop {
   display: flex;
   justify-content: space-between;
-  gap: 0.7rem;
+  gap: 0.75rem;
   align-items: center;
 }
 
+.playerIdentity {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-width: 0;
+}
+
+.brewerBadge {
+  position: relative;
+  width: 62px;
+  height: 74px;
+  border-radius: 10px;
+  border: 2px solid #231811;
+  box-shadow: 2px 2px 0 #231811;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.brewerBadgeImg {
+  object-fit: contain;
+  padding: 5px;
+}
+
 .sessionMeta {
-  margin: 0;
+  margin: 0.15rem 0 0;
   color: var(--ink-soft);
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
   font-weight: 700;
 }
 
 .progressRing {
-  width: 124px;
+  width: 112px;
   aspect-ratio: 1;
   border-radius: 999px;
-  border: 10px solid var(--line);
+  padding: 9px;
   display: grid;
   place-items: center;
+  background: conic-gradient(var(--accent) var(--progress), #e8d8c4 0);
+  box-shadow: inset 0 0 0 1px rgba(35, 24, 17, 0.18);
+  flex-shrink: 0;
+}
+
+.progressRingFace {
+  width: 100%;
+  height: 100%;
+  border-radius: 999px;
+  background: #fffdf7;
+  border: 2px solid #231811;
+  display: grid;
+  place-items: center;
+  font-family: var(--font-mono);
   font-weight: 700;
-  font-size: 1.1rem;
-  background: conic-gradient(var(--accent) var(--progress), #efe3d5 0);
+  font-size: 1.08rem;
+  color: #231811;
+}
+
+.blueprintStrip {
+  margin-top: 0.85rem;
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 10px;
+  border: 1.5px solid #231811;
+  background: #f5ebd6;
+}
+
+.blueprintPhase {
+  min-width: 44px;
+  border-radius: 6px;
+  padding: 0.25rem 0.35rem;
+  text-align: center;
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: #fff8eb;
+  background: #8a6d52;
+  transition: opacity 180ms ease, transform 180ms ease, box-shadow 180ms ease;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.blueprintPhase[data-kind="prep"] { background: #7c6042; }
+.blueprintPhase[data-kind="bloom"] { background: #c78312; }
+.blueprintPhase[data-kind="pour"] { background: #b93822; }
+.blueprintPhase[data-kind="wait"] { background: #1c5a4f; }
+.blueprintPhase[data-kind="stir"] { background: #6c3e7a; }
+.blueprintPhase[data-kind="press"] { background: #235789; }
+.blueprintPhase[data-kind="serve"] { background: #3b281c; }
+
+.blueprintPhase[data-state="upcoming"] {
+  opacity: 0.42;
+}
+
+.blueprintPhase[data-state="done"] {
+  opacity: 0.72;
+}
+
+.blueprintPhase[data-state="active"] {
+  opacity: 1;
+  box-shadow: 0 0 0 2px #231811, 0 4px 10px rgba(35, 24, 17, 0.24);
+  transform: translateY(-1px);
+}
+
+.pourGauge {
+  margin-top: 0.65rem;
+  padding: 0.5rem 0.65rem;
+  border-radius: 12px;
+  background: #faf3e3;
+  border: 1px solid #d4bf99;
+  display: grid;
+  gap: 0.32rem;
+}
+
+.pourGaugeHead {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  color: #6b4e35;
+}
+
+.pourGaugeHead strong {
+  color: #211710;
+}
+
+.pourGaugeTrack {
+  height: 10px;
+  border-radius: 999px;
+  background: #e9dbc3;
+  border: 1px solid #cbb18d;
+  overflow: hidden;
+}
+
+.pourGaugeFill {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #1c5a4f, #288977);
+  transition: width 320ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .stepCard {
@@ -337,9 +464,16 @@
     grid-template-columns: 1fr;
   }
 
+  .brewLayout[data-prep-ready="true"] .player {
+    order: -1;
+  }
+
   .progressRing {
-    width: 108px;
-    font-size: 1rem;
+    width: 98px;
+  }
+
+  .progressRingFace {
+    font-size: 0.96rem;
   }
 
   .nextStepPanel {

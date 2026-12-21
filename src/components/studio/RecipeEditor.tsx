@@ -2,12 +2,13 @@
 
 import { errorMessage } from "@/lib/errors";
 import { ChangeEvent, useEffect, useMemo, useState } from "react";
-import Image from "next/image";
 import Link from "next/link";
 import { nanoid } from "nanoid";
 import { useRouter } from "next/navigation";
+import { motion } from "framer-motion";
 import { AuthGate } from "@/components/auth/AuthGate";
 import { useAuthState } from "@/components/auth/useAuthState";
+import { BrewTradingCard } from "@/components/cards/BrewTradingCard";
 import { presetImageOptions } from "@/lib/data/legacy";
 import {
   createDraftRecipe,
@@ -48,6 +49,9 @@ export function RecipeEditor({ recipeId, createMode = false }: RecipeEditorProps
   const [message, setMessage] = useState("");
   const [shareUrl, setShareUrl] = useState("");
   const [isSaving, setIsSaving] = useState(false);
+  const [previewFlipped, setPreviewFlipped] = useState(false);
+  const [previewHolo, setPreviewHolo] = useState(false);
+  const [publishRevealKey, setPublishRevealKey] = useState(0);
 
   useEffect(() => {
     if (isLoading) return;
@@ -214,6 +218,8 @@ export function RecipeEditor({ recipeId, createMode = false }: RecipeEditorProps
     }
 
     setRecipe(published);
+    setPreviewFlipped(false);
+    setPublishRevealKey((prev) => prev + 1);
     const link = await createOrGetShareLink(published.id, user.id);
     if (link) {
       const url = `${window.location.origin}/share/${link.token}`;
@@ -419,18 +425,52 @@ export function RecipeEditor({ recipeId, createMode = false }: RecipeEditorProps
           </div>
         </article>
 
-        <aside className={studio.previewCard}>
-          <div className={studio.previewImage}>
-            <Image src={recipe.coverImageUrl} alt={recipe.title} fill sizes="(max-width: 900px) 90vw, 320px" />
+        <aside className={studio.previewStage}>
+          <div className={studio.previewHeader}>
+            <div>
+              <span className={studio.previewKicker}>LIVE CARD PRESS</span>
+              <h3>{publishRevealKey > 0 ? "★ Card Minted" : "Live Preview"}</h3>
+            </div>
+            <div className={studio.previewControls}>
+              <button
+                type="button"
+                className={studio.toolbarGhost}
+                onClick={() => setPreviewFlipped((prev) => !prev)}
+              >
+                {previewFlipped ? "Front ↺" : "Back ↻"}
+              </button>
+              <button
+                type="button"
+                className={studio.toolbarGhost}
+                data-active={previewHolo}
+                onClick={() => setPreviewHolo((prev) => !prev)}
+              >
+                {previewHolo ? "Holo On ★" : "Holo ★"}
+              </button>
+            </div>
           </div>
-          <div className={studio.previewBody}>
-            <h3>{recipe.title}</h3>
-            <p>{recipe.description}</p>
-            <p>
-              {activeVersion.baseWaterGrams}g water / {activeVersion.baseDoseGrams}g dose / {activeVersion.targetTempC}
-              °C
-            </p>
-          </div>
+
+          <motion.div
+            key={publishRevealKey}
+            initial={publishRevealKey > 0 ? { scale: 0.88, rotateY: -90, opacity: 0.4 } : false}
+            animate={{ scale: 1, rotateY: 0, opacity: 1 }}
+            transition={{ type: "spring", stiffness: 210, damping: 18 }}
+          >
+            <BrewTradingCard
+              recipe={recipe}
+              version={activeVersion}
+              cardNumber={1}
+              totalCards={1}
+              previewHolo={previewHolo}
+              flipped={previewFlipped}
+              onFlippedChange={setPreviewFlipped}
+              size="hero"
+              imageSizes="(max-width: 980px) 90vw, 360px"
+            />
+          </motion.div>
+          <p className={studio.previewHint}>
+            Click the card to check your engraved back &amp; brew blueprint as you edit.
+          </p>
         </aside>
       </div>
 

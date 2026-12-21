@@ -25,6 +25,13 @@ export interface BrewLogEntry {
 export type NewBrewLogEntry = Omit<BrewLogEntry, "id">;
 
 const LOCAL_KEY = "coffee-brew-log";
+export const BREW_LOG_UPDATED_EVENT = "coffee-brew-log-updated";
+
+function notifyBrewLogUpdated() {
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(new Event(BREW_LOG_UPDATED_EVENT));
+  }
+}
 
 // Signed-out brewers (and local mode) keep their log in this browser only.
 function loadLocal(): BrewLogEntry[] {
@@ -53,10 +60,12 @@ export async function addBrewLog(
     const id = await convexMutationOrThrow<string>("brewLogs:addBrewLog", {
       ...entry,
     });
+    notifyBrewLogUpdated();
     return { ...entry, id };
   }
   const saved = { ...entry, id: nanoid() };
   saveLocal([saved, ...loadLocal()]);
+  notifyBrewLogUpdated();
   return saved;
 }
 
@@ -73,9 +82,11 @@ export async function deleteBrewLog(
 ): Promise<void> {
   if (onServer(signedIn)) {
     await convexMutationOrThrow("brewLogs:deleteBrewLog", { id });
+    notifyBrewLogUpdated();
     return;
   }
   saveLocal(loadLocal().filter((entry) => entry.id !== id));
+  notifyBrewLogUpdated();
 }
 
 /** One suggestion for the next brew, from where the taste slider landed. */

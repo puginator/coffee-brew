@@ -3,6 +3,7 @@ import {
   HOLO_UNLOCK_BREWS,
   formatMedallionRatio,
   getBrewerArchetype,
+  getCollectorRank,
   getCupProfile,
   getStepVisualMeta,
   summarizeCardProgress,
@@ -79,6 +80,14 @@ describe("card archetypes & holo progression", () => {
     expect(getCupProfile("Chemex")).toEqual({ clarity: 5, body: 2, brightness: 5 });
     expect(getCupProfile("French Press")).toEqual({ clarity: 2, body: 5, brightness: 2 });
     expect(getCupProfile("Espresso")).toEqual({ clarity: 2, body: 5, brightness: 4 });
+  });
+
+  it("computes collector ranks cleanly across progression milestones", () => {
+    expect(getCollectorRank(0, 0).title).toBe("Rookie Brewer");
+    expect(getCollectorRank(2, 0).title).toBe("Morning Regular");
+    expect(getCollectorRank(3, 1).title).toBe("Home Barista");
+    expect(getCollectorRank(12, 4).title).toBe("Dialed In");
+    expect(getCollectorRank(24, 8).title).toBe("Head Roaster");
   });
 
   it("recognizes bloom pours for the card-back brew blueprint", () => {

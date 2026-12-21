@@ -5,6 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { AnimatePresence, MotionConfig, motion } from "framer-motion";
 import { useAuthState } from "@/components/auth/useAuthState";
+import { BrewTradingCard } from "@/components/cards/BrewTradingCard";
 import { FlavorWheel } from "@/components/brewlog/FlavorWheel";
 import { addBrewLog, listBrewLogs, nextTimeTip, noteColor, tasteLabel } from "@/lib/brewLog";
 import { HOLO_UNLOCK_BREWS, summarizeCardProgress, type CardProgress } from "@/lib/cards";
@@ -209,18 +210,41 @@ export function BrewLogSheet({
               >
                 ✓
               </motion.span>
-              <h3>Logged!</h3>
+              <h3>
+                {cardProgress?.tier === "gold-holo"
+                  ? "★ Gold Holo Unlocked!"
+                  : cardProgress?.brewCount === HOLO_UNLOCK_BREWS
+                    ? "★ Holo Foil Unlocked!"
+                    : "Logged!"}
+              </h3>
               <p className={styles.muted}>{tip}</p>
               {cardProgress ? (
-                <p className={styles.muted}>
-                  {cardProgress.tier === "gold-holo"
-                    ? `★ Gold Holo unlocked for ${recipe.title}!`
-                    : cardProgress.brewCount === HOLO_UNLOCK_BREWS
-                      ? `★ Holo Foil unlocked for ${recipe.title}!`
+                <>
+                  <p className={styles.unlockBanner}>
+                    {cardProgress.tier === "gold-holo"
+                      ? `Gold Holo ★ minted for ${recipe.title} (${cardProgress.brewCount} brews)`
                       : cardProgress.isHolo
-                        ? `★ ${recipe.title} Holo Foil (${cardProgress.brewCount} brews logged)`
-                        : `Card progress: ${cardProgress.brewCount}/${HOLO_UNLOCK_BREWS} brews toward Holo Foil`}
-                </p>
+                        ? `Holo Foil ★ unlocked for ${recipe.title} (${cardProgress.brewCount} brews)`
+                        : `Card stamped! ${cardProgress.brewCount}/${HOLO_UNLOCK_BREWS} brews toward Holo Foil`}
+                  </p>
+                  <motion.div
+                    className={styles.revealCardWrap}
+                    initial={{ scale: 0.72, rotateY: 180, opacity: 0 }}
+                    animate={{ scale: 1, rotateY: 0, opacity: 1 }}
+                    transition={{
+                      type: "spring",
+                      stiffness: 190,
+                      damping: 18,
+                      delay: 0.16,
+                    }}
+                  >
+                    <BrewTradingCard
+                      recipe={recipe}
+                      progress={cardProgress}
+                      imageSizes="260px"
+                    />
+                  </motion.div>
+                </>
               ) : null}
               {!user ? (
                 <p className={styles.muted}>

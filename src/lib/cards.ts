@@ -253,3 +253,45 @@ export function getTierLabel(tier: CardFinishTier, brewCount: number): string {
       return "Base Card";
   }
 }
+
+export interface CollectorRank {
+  title: string;
+  badge: string;
+  nextHint: string;
+}
+
+export function getCollectorRank(totalBrews: number, holoCount: number): CollectorRank {
+  if (holoCount >= 8 || totalBrews >= 35) {
+    return {
+      title: "Head Roaster",
+      badge: "TIER V",
+      nextHint: "Master of the Brew League deck.",
+    };
+  }
+  if (holoCount >= 4 || totalBrews >= 18) {
+    return {
+      title: "Dialed In",
+      badge: "TIER IV",
+      nextHint: "Unlock 8 Holo cards to reach Head Roaster.",
+    };
+  }
+  if (holoCount >= 1 || totalBrews >= 8) {
+    return {
+      title: "Home Barista",
+      badge: "TIER III",
+      nextHint: "Unlock 4 Holo cards to reach Dialed In.",
+    };
+  }
+  if (totalBrews >= 1) {
+    return {
+      title: "Morning Regular",
+      badge: "TIER II",
+      nextHint: "Log 3 brews on one card to unlock your first Holo.",
+    };
+  }
+  return {
+    title: "Rookie Brewer",
+    badge: "TIER I",
+    nextHint: "Finish and log your first guided brew to stamp a card.",
+  };
+}

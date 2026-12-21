@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { AnimatePresence, MotionConfig, animate, motion } from "framer-motion";
@@ -13,6 +13,7 @@ import {
   tasteLabel,
   type BrewLogEntry,
 } from "@/lib/brewLog";
+import { summarizeCardProgress } from "@/lib/cards";
 import { errorMessage } from "@/lib/errors";
 import shell from "@/styles/shell.module.css";
 import styles from "@/styles/brewlog.module.css";
@@ -61,6 +62,8 @@ export default function BrewLogPage() {
   const signedIn = Boolean(user);
   const [entries, setEntries] = useState<BrewLogEntry[] | null>(null);
   const [message, setMessage] = useState("");
+  const [brewerFilter, setBrewerFilter] = useState<string>("all");
+  const [fiveStarOnly, setFiveStarOnly] = useState(false);
 
   useEffect(() => {
     if (isLoading) return;
@@ -84,7 +87,7 @@ export default function BrewLogPage() {
     }
   }
 
-  const list = entries ?? [];
+  const list = useMemo(() => entries ?? [], [entries]);
   const average = list.length
     ? list.reduce((sum, entry) => sum + entry.rating, 0) / list.length
     : 0;
@@ -93,13 +96,32 @@ export default function BrewLogPage() {
   );
   const topNote = mostCommon(list.flatMap((entry) => entry.notes));
 
+  const brewers = useMemo(
+    () => Array.from(new Set(list.map((entry) => entry.brewer))).sort(),
+    [list],
+  );
+
+  const filteredList = useMemo(
+    () =>
+      list.filter((entry) => {
+        if (brewerFilter !== "all" && entry.brewer !== brewerFilter) {
+          return false;
+        }
+        if (fiveStarOnly && entry.rating < 5) {
+          return false;
+        }
+        return true;
+      }),
+    [brewerFilter, fiveStarOnly, list],
+  );
+
   return (
     <MotionConfig reducedMotion="user">
       <section>
         <div className={shell.introPanel}>
           <h1 className={shell.pageTitle}>Brew Log</h1>
           <p className={shell.pageSubtitle}>
-            Every cup you rate after a guided brew lands here.
+            Every cup you rate after a guided brew lands here and powers your trading-card Holo unlocks.
           </p>
         </div>
 
@@ -133,7 +155,7 @@ export default function BrewLogPage() {
             </motion.span>
             <p>
               No brews logged yet. Finish a guided brew and rate it to start
-              your log.
+              your log and stamp your first card.
             </p>
             <Link href="/" className={styles.primaryButton}>
               Pick a brew
@@ -168,84 +190,142 @@ export default function BrewLogPage() {
               </div>
             </div>
 
+            <div className={styles.logFilters} aria-label="Filter brew log">
+              <button
+                type="button"
+                className={styles.logFilterChip}
+                data-active={brewerFilter === "all"}
+                onClick={() => setBrewerFilter("all")}
+              >
+                All ({list.length})
+              </button>
+              {brewers.map((brewer) => (
+                <button
+                  key={brewer}
+                  type="button"
+                  className={styles.logFilterChip}
+                  data-active={brewerFilter === brewer}
+                  onClick={() => setBrewerFilter(brewer)}
+                >
+                  {brewer}
+                </button>
+              ))}
+              <button
+                type="button"
+                className={styles.logFilterChip}
+                data-active={fiveStarOnly}
+                onClick={() => setFiveStarOnly((prev) => !prev)}
+              >
+                5★ Only
+              </button>
+            </div>
+
+            {filteredList.length === 0 ? (
+              <p className={styles.muted}>No brews match that filter.</p>
+            ) : null}
+
             <ul className={styles.logList}>
               <AnimatePresence initial>
-                {list.map((entry, index) => (
-                  <motion.li
-                    key={entry.id}
-                    layout
-                    className={styles.logItem}
-                    initial={{ opacity: 0, y: 18 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={{
-                      opacity: 0,
-                      x: -60,
-                      transition: { duration: 0.25 },
-                    }}
-                    transition={{
-                      delay: Math.min(index, 12) * 0.04,
-                      type: "spring",
-                      stiffness: 220,
-                      damping: 24,
-                    }}
-                    whileHover={{ y: -3 }}
-                  >
-                    <Image
-                      src={entry.coverImageUrl}
-                      alt=""
-                      width={48}
-                      height={60}
-                      className={styles.logImage}
-                      style={{ width: "auto" }}
-                    />
-                    <div className={styles.logBody}>
-                      <div className={styles.logTop}>
-                        <Link
-                          href={`/recipes/${entry.recipeSlug}`}
-                          className={styles.logTitle}
-                        >
-                          {entry.recipeTitle}
-                        </Link>
-                        <span
-                          className={styles.logStars}
-                          aria-label={`${entry.rating} of 5 stars`}
-                        >
-                          {"★".repeat(entry.rating)}
-                          <span>{"★".repeat(5 - entry.rating)}</span>
-                        </span>
-                      </div>
-                      <p className={styles.muted}>
-                        {formatWhen(entry.brewedAt)} ·{" "}
-                        {tasteLabel(entry.taste).toLowerCase()} ·{" "}
-                        {entry.waterGrams}g / {entry.doseGrams}g
-                      </p>
-                      {entry.notes.length ? (
-                        <div className={styles.chips}>
-                          {entry.notes.map((note) => (
-                            <span
-                              key={note}
-                              className={styles.chipSmall}
-                              style={{ background: noteColor(note) }}
-                            >
-                              {note}
-                            </span>
-                          ))}
-                        </div>
-                      ) : null}
-                      {entry.comment ? (
-                        <p className={styles.logComment}>“{entry.comment}”</p>
-                      ) : null}
-                    </div>
-                    <button
-                      type="button"
-                      className={styles.deleteButton}
-                      onClick={() => void remove(entry)}
-                      aria-label={`Delete ${entry.recipeTitle} brew`}
+                {filteredList.map((entry, index) => {
+                  const cardProgress = summarizeCardProgress(
+                    { id: entry.recipeId, slug: entry.recipeSlug },
+                    list,
+                  );
+
+                  return (
+                    <motion.li
+                      key={entry.id}
+                      layout
+                      className={styles.logItem}
+                      initial={{ opacity: 0, y: 18 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{
+                        opacity: 0,
+                        x: -60,
+                        transition: { duration: 0.25 },
+                      }}
+                      transition={{
+                        delay: Math.min(index, 12) * 0.04,
+                        type: "spring",
+                        stiffness: 220,
+                        damping: 24,
+                      }}
+                      whileHover={{ y: -3 }}
                     >
-                      ×
-                    </button>
-                  </motion.li>
-                ))}
+                      <Image
+                        src={entry.coverImageUrl}
+                        alt=""
+                        width={48}
+                        height={60}
+                        className={styles.logImage}
+                        style={{ width: "auto" }}
+                      />
+                      <div className={styles.logBody}>
+                        <div className={styles.logTop}>
+                          <div className={styles.logTitleGroup}>
+                            <Link
+                              href={`/recipes/${entry.recipeSlug}`}
+                              className={styles.logTitle}
+                            >
+                              {entry.recipeTitle}
+                            </Link>
+                            {cardProgress.isHolo ? (
+                              <span className={styles.logHoloTag}>
+                                {cardProgress.tier === "gold-holo"
+                                  ? "GOLD ★"
+                                  : "HOLO ★"}
+                              </span>
+                            ) : null}
+                          </div>
+                          <span
+                            className={styles.logStars}
+                            aria-label={`${entry.rating} of 5 stars`}
+                          >
+                            {"★".repeat(entry.rating)}
+                            <span>{"★".repeat(5 - entry.rating)}</span>
+                          </span>
+                        </div>
+                        <p className={styles.muted}>
+                          {formatWhen(entry.brewedAt)} ·{" "}
+                          {tasteLabel(entry.taste).toLowerCase()} ·{" "}
+                          {entry.waterGrams}g / {entry.doseGrams}g
+                        </p>
+                        {entry.notes.length ? (
+                          <div className={styles.chips}>
+                            {entry.notes.map((note) => (
+                              <span
+                                key={note}
+                                className={styles.chipSmall}
+                                style={{ background: noteColor(note) }}
+                              >
+                                {note}
+                              </span>
+                            ))}
+                          </div>
+                        ) : null}
+                        {entry.comment ? (
+                          <p className={styles.logComment}>“{entry.comment}”</p>
+                        ) : null}
+                        <div className={styles.logItemActions}>
+                          <Link
+                            href={`/brew/${entry.recipeSlug}`}
+                            className={styles.brewAgainLink}
+                          >
+                            Brew Again →
+                          </Link>
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        className={styles.deleteButton}
+                        onClick={() => void remove(entry)}
+                        aria-label={`Delete ${entry.recipeTitle} brew`}
+                      >
+                        ×
+                      </button>
+                    </motion.li>
+                  );
+                })}
               </AnimatePresence>
             </ul>
           </>

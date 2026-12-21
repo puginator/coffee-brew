@@ -6,9 +6,9 @@
     "instructions": {
       "1": "Heat Water to 205°F",
       "2": "Place filter in Chemex, and rinse with hot water",
-      "3": "Course grind coffee and add to Chemex",
+      "3": "Coarse grind coffee and add to Chemex",
       "4": "Add 75g of water and let bloom for 45 seconds.",
-      "5": "Continue adding water in heavy 75g pours until you reached your total water amount",
+      "5": "Continue adding water in heavy 75g pours until you reach your total water amount",
       "6": "Total brew time should be between 3:30 - 4:30 minutes"
     },
     "quote": "The Chemex is as aesthetically pleasing as it is able to make delicious, well-rounded coffee for you and your friend(s), -Tim",
@@ -27,7 +27,7 @@
       "2": "Place filter in Clever, and rinse with hot water",
       "3": "Medium grind coffee and add to Clever",
       "4": "Add 60g of water and let bloom for 30 seconds.",
-      "5": "Continue adding water until you reached your total of 425g and cover Clever with lid",
+      "5": "Continue adding water until you reach your total of 425g and cover Clever with lid",
       "6": "Place Clever on top of a decanter or large mug at 3:00 minutes to drain"
     },
     "quote": "If you want to brew smart instead of hard, it would be wise of you to brew with the Clever. -Tim",
@@ -85,7 +85,7 @@
       "2": "Place filter in Kalita, and rinse with hot water",
       "3": "Medium grind coffee and add to Kalita",
       "4": "Add 50g of water and let bloom for 30 seconds.",
-      "5": "Continue adding water in heavy 50g pours until you reached your total water amount",
+      "5": "Continue adding water in heavy 50g pours until you reach your total water amount",
       "6": "Total brew time should be between 3 - 4 minutes"
     },
     "quote": "Don't quote me on this, but the Kalita Wave is 100% foolproof. You'll always get lots of clarity and sweetness -Tim",
@@ -104,10 +104,10 @@
       "2": "Place filter in V60, and rinse with hot water",
       "3": "Medium grind coffee and add to V60",
       "4": "Add 50g of water and let bloom for 30 seconds.",
-      "5": "Continue adding water in heavy 50g pours until you reached your total water amount",
+      "5": "Continue adding water in heavy 50g pours until you reach your total water amount",
       "6": "Total brew time should be between 2:30 - 3:30 minutes"
     },
-    "quote": "The V60 makes wonderfully bright cups & offers lots of variety base on your technique -Tim",
+    "quote": "The V60 makes wonderfully bright cups & offers lots of variety based on your technique -Tim",
     "brewTimeMin": 3,
     "waterRangeGrams": [
       200,

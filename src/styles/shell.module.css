@@ -37,33 +37,53 @@
 
 .brand {
   display: flex;
-  flex-direction: column;
+  align-items: center;
+  gap: 0.6rem;
   line-height: 1;
+}
+
+.brandCrest {
+  display: inline-flex;
+  flex-shrink: 0;
+  filter: drop-shadow(0 2px 5px rgba(31, 22, 16, 0.22));
+  transition: transform 180ms ease;
+}
+
+.brand:hover .brandCrest {
+  transform: rotate(-8deg) scale(1.04);
+}
+
+.brandText {
+  display: flex;
+  flex-direction: column;
+  gap: 0.12rem;
 }
 
 .brand strong {
   font-family: var(--font-display), cursive;
-  font-size: 1.2rem;
+  font-size: 1.15rem;
 }
 
 .brand span {
-  font-size: 0.78rem;
+  font-size: 0.74rem;
   color: var(--ink-soft);
   letter-spacing: 0.04em;
 }
 
 .nav {
   display: flex;
-  gap: 0.45rem;
+  align-items: center;
+  gap: 0.42rem;
   flex-wrap: wrap;
   justify-content: flex-end;
 }
 
 .navLink {
-  padding: 0.35rem 0.7rem;
+  padding: 0.35rem 0.72rem;
   border: 1px solid var(--line);
   border-radius: 999px;
   font-weight: 700;
+  font-size: 0.88rem;
   background: var(--surface);
   transition: transform 120ms ease, border-color 120ms ease, background-color 120ms ease;
 }
@@ -74,8 +94,34 @@
 }
 
 .navLinkActive {
-  border-color: #ad7f52;
-  background: var(--surface-2);
+  border-color: #231811;
+  background: #231811;
+  color: #fff8eb;
+}
+
+.holoPill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.22rem;
+  padding: 0.32rem 0.68rem;
+  border-radius: 999px;
+  border: 1.5px solid #231811;
+  background: #f5ebd6;
+  color: #231811;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  font-weight: 700;
+  transition: transform 140ms ease, box-shadow 140ms ease;
+}
+
+.holoPill:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(35, 24, 17, 0.16);
+}
+
+.holoPillLit {
+  background: linear-gradient(120deg, #fbcfe8, #fef08a, #99f6e4);
+  box-shadow: 0 3px 12px rgba(246, 201, 69, 0.35);
 }
 
 .footer {

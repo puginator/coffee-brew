@@ -7,6 +7,7 @@ import {
   useRef,
   useState,
 } from "react";
+import Image from "next/image";
 import {
   createInitialSession,
   getNextStepIndex,
@@ -15,6 +16,7 @@ import {
 import { formatSeconds, toRatioLabel } from "@/lib/brew/format";
 import { scaleRecipeVersion } from "@/lib/brew/scaling";
 import { clampWater, getWaterRange, isFixedSize } from "@/lib/brew/capacity";
+import { getBrewerArchetype, getStepVisualMeta } from "@/lib/cards";
 import styles from "@/styles/brew.module.css";
 import { BrewLogSheet } from "@/components/brewlog/BrewLogSheet";
 import type { Recipe, RecipeStep } from "@/lib/types";
@@ -678,8 +680,29 @@ export function BrewSessionPlayer({ recipe }: BrewSessionPlayerProps) {
     ? session.elapsedSec >= currentPlannedStep.endSec
     : false;
 
+  const archetype = useMemo(
+    () => getBrewerArchetype(recipe.brewer),
+    [recipe.brewer],
+  );
+
+  const currentWaterMilestone = useMemo(() => {
+    if (!prepReady) return 0;
+    if (session.isComplete) return scaledVersion.baseWaterGrams;
+    let water = 0;
+    for (let i = 0; i <= session.currentStepIndex && i < stepPlan.length; i += 1) {
+      const target = toPositiveNumber(stepPlan[i].step.targetWaterGrams);
+      if (target !== null) water = target;
+    }
+    return Math.min(scaledVersion.baseWaterGrams, water);
+  }, [prepReady, scaledVersion.baseWaterGrams, session.currentStepIndex, session.isComplete, stepPlan]);
+
+  const waterFillPct =
+    scaledVersion.baseWaterGrams > 0
+      ? Math.round((currentWaterMilestone / scaledVersion.baseWaterGrams) * 100)
+      : 0;
+
   return (
-    <div className={styles.brewLayout}>
+    <div className={styles.brewLayout} data-prep-ready={prepReady}>
       <aside className={styles.sidebar}>
         <h2>Brew Settings</h2>
         {prepStepCount ? (
@@ -867,17 +890,80 @@ export function BrewSessionPlayer({ recipe }: BrewSessionPlayerProps) {
 
       <section className={styles.player}>
         <div className={styles.playerTop}>
-          <div>
-            <h2>{recipe.title}</h2>
-            <p className={styles.sessionMeta}>
-              Live Elapsed {formatSeconds(session.elapsedSec)}
-            </p>
+          <div className={styles.playerIdentity}>
+            <div
+              className={styles.brewerBadge}
+              style={{
+                background: `radial-gradient(circle at 50% 45%, ${archetype.sunInner}, ${archetype.sunMid})`,
+              }}
+            >
+              <Image
+                src={recipe.coverImageUrl}
+                alt={recipe.title}
+                fill
+                sizes="68px"
+                className={styles.brewerBadgeImg}
+              />
+            </div>
+            <div>
+              <h2>{recipe.title}</h2>
+              <p className={styles.sessionMeta}>
+                Elapsed {formatSeconds(session.elapsedSec)} ·{" "}
+                {scaledVersion.baseDoseGrams}g → {scaledVersion.baseWaterGrams}g
+              </p>
+            </div>
           </div>
           <div
             className={styles.progressRing}
             style={{ "--progress": `${progressPct}%` } as CSSProperties}
           >
-            {formatSeconds(currentCountdown)}
+            <span className={styles.progressRingFace}>
+              {formatSeconds(currentCountdown)}
+            </span>
+          </div>
+        </div>
+
+        {/* Live Brew Blueprint Phase Bar */}
+        {stepPlan.length > 0 ? (
+          <div className={styles.blueprintStrip} aria-label="Brew phase timeline">
+            {stepPlan.map((planned) => {
+              const meta = getStepVisualMeta(planned.step);
+              const state = !prepReady
+                ? "upcoming"
+                : session.isComplete || planned.index < session.currentStepIndex
+                  ? "done"
+                  : planned.index === session.currentStepIndex
+                    ? "active"
+                    : "upcoming";
+              return (
+                <div
+                  key={planned.step.id}
+                  className={styles.blueprintPhase}
+                  data-kind={meta.kind}
+                  data-state={state}
+                  style={{ flexGrow: Math.max(15, planned.durationSec) }}
+                  title={`${meta.tag}: ${planned.step.instruction}`}
+                >
+                  <span>{meta.tag}</span>
+                </div>
+              );
+            })}
+          </div>
+        ) : null}
+
+        {/* Live Water Pour Gauge */}
+        <div className={styles.pourGauge} aria-label="Water target progress">
+          <div className={styles.pourGaugeHead}>
+            <span>POUR TARGET</span>
+            <strong>
+              {currentWaterMilestone}g / {scaledVersion.baseWaterGrams}g
+            </strong>
+          </div>
+          <div className={styles.pourGaugeTrack}>
+            <span
+              className={styles.pourGaugeFill}
+              style={{ width: `${waterFillPct}%` }}
+            />
           </div>
         </div>
 
