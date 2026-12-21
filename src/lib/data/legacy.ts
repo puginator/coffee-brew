@@ -9,6 +9,8 @@ interface LegacyCard {
   instructions: Record<string, string>;
   quote: string;
   grind?: string;
+  /** Total brew time in whole minutes, as shown on the card. */
+  brewTimeMin: number;
 }
 
 const imageByBrewer: Record<string, string> = {
@@ -181,12 +183,7 @@ export function buildSeedRecipes(): Recipe[] {
       coverImageUrl: imageByBrewer[card.name] ?? "/assets/images/Chemex.png",
       isPublic: true,
       difficulty: inferDifficulty(version.steps.length),
-      brewTimeMin: Math.max(
-        2,
-        Math.round(
-          version.steps.reduce((total, step) => total + (step.durationSec ?? 25), 0) / 60,
-        ),
-      ),
+      brewTimeMin: card.brewTimeMin,
       activeVersionId: version.id,
       versions: [version],
       createdAt: now,

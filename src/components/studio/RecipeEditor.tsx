@@ -125,12 +125,6 @@ export function RecipeEditor({ recipeId, createMode = false }: RecipeEditorProps
       return {
         ...prev,
         versions: nextVersions,
-        brewTimeMin: Math.max(
-          1,
-          Math.round(
-            (nextSteps.reduce((sum, step) => sum + (step.durationSec ?? 30), 0) || 180) / 60,
-          ),
-        ),
       };
     });
   }
