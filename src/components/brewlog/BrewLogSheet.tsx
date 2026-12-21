@@ -6,7 +6,8 @@ import Link from "next/link";
 import { AnimatePresence, MotionConfig, motion } from "framer-motion";
 import { useAuthState } from "@/components/auth/useAuthState";
 import { FlavorWheel } from "@/components/brewlog/FlavorWheel";
-import { addBrewLog, nextTimeTip, noteColor, tasteLabel } from "@/lib/brewLog";
+import { addBrewLog, listBrewLogs, nextTimeTip, noteColor, tasteLabel } from "@/lib/brewLog";
+import { HOLO_UNLOCK_BREWS, summarizeCardProgress, type CardProgress } from "@/lib/cards";
 import { errorMessage } from "@/lib/errors";
 import type { Recipe } from "@/lib/types";
 import styles from "@/styles/brewlog.module.css";
@@ -123,6 +124,7 @@ export function BrewLogSheet({
   const [status, setStatus] = useState<"idle" | "saving" | "saved">("idle");
   const [error, setError] = useState("");
   const [dismissed, setDismissed] = useState(false);
+  const [cardProgress, setCardProgress] = useState<CardProgress | null>(null);
 
   const label = tasteLabel(taste);
   const tip = nextTimeTip(taste);
@@ -154,6 +156,12 @@ export function BrewLogSheet({
         },
         Boolean(user),
       );
+      try {
+        const updatedLogs = await listBrewLogs(Boolean(user));
+        setCardProgress(summarizeCardProgress(recipe, updatedLogs));
+      } catch {
+        setCardProgress(null);
+      }
       setStatus("saved");
     } catch (saveError) {
       setStatus("idle");
@@ -203,6 +211,17 @@ export function BrewLogSheet({
               </motion.span>
               <h3>Logged!</h3>
               <p className={styles.muted}>{tip}</p>
+              {cardProgress ? (
+                <p className={styles.muted}>
+                  {cardProgress.tier === "gold-holo"
+                    ? `★ Gold Holo unlocked for ${recipe.title}!`
+                    : cardProgress.brewCount === HOLO_UNLOCK_BREWS
+                      ? `★ Holo Foil unlocked for ${recipe.title}!`
+                      : cardProgress.isHolo
+                        ? `★ ${recipe.title} Holo Foil (${cardProgress.brewCount} brews logged)`
+                        : `Card progress: ${cardProgress.brewCount}/${HOLO_UNLOCK_BREWS} brews toward Holo Foil`}
+                </p>
+              ) : null}
               {!user ? (
                 <p className={styles.muted}>
                   Saved on this device. Sign in to keep your log everywhere.

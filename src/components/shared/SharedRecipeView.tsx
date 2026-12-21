@@ -2,13 +2,13 @@
 
 import { errorMessage } from "@/lib/errors";
 import { useEffect, useMemo, useState } from "react";
-import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AuthGate } from "@/components/auth/AuthGate";
 import { useAuthState } from "@/components/auth/useAuthState";
 import { getRecipeByShareToken, remixRecipeFromShareToken } from "@/lib/repository";
 import { formatSeconds } from "@/lib/brew/format";
+import { BrewTradingCard } from "@/components/cards/BrewTradingCard";
 import cards from "@/styles/cards.module.css";
 import shell from "@/styles/shell.module.css";
 import type { Recipe } from "@/lib/types";
@@ -22,6 +22,7 @@ export function SharedRecipeView({ token }: SharedRecipeViewProps) {
   const { user } = useAuthState();
   const [recipe, setRecipe] = useState<Recipe | null>(null);
   const [loading, setLoading] = useState(true);
+  const [isFlipped, setIsFlipped] = useState(false);
   const [message, setMessage] = useState("");
 
   useEffect(() => {
@@ -38,7 +39,9 @@ export function SharedRecipeView({ token }: SharedRecipeViewProps) {
   }, [token]);
 
   const activeVersion = useMemo(
-    () => recipe?.versions.find((version) => version.id === recipe.activeVersionId) ?? recipe?.versions[0],
+    () =>
+      recipe?.versions.find((version) => version.id === recipe.activeVersionId) ??
+      recipe?.versions[0],
     [recipe],
   );
 
@@ -80,7 +83,9 @@ export function SharedRecipeView({ token }: SharedRecipeViewProps) {
     <section>
       <div className={shell.introPanel}>
         <h1 className={shell.pageTitle}>Shared Brew Card</h1>
-        <p className={shell.pageSubtitle}>View-only recipe card. Start brewing now or remix it into your studio.</p>
+        <p className={shell.pageSubtitle}>
+          View-only trading card snapshot. Click the card to flip for specs, start brewing now, or remix it into your studio.
+        </p>
         <div className={shell.chipRow}>
           <span className={shell.chip}>Public Snapshot</span>
           <span className={shell.chip}>{activeVersion.steps.length} Steps</span>
@@ -89,31 +94,47 @@ export function SharedRecipeView({ token }: SharedRecipeViewProps) {
       </div>
 
       <div className={`${shell.sectionGap} ${cards.hero}`}>
-        <article className={cards.heroCard}>
-          <div className={cards.heroImage}>
-            <Image src={recipe.coverImageUrl} alt={recipe.title} fill sizes="(max-width: 900px) 90vw, 600px" />
-          </div>
-          <div className={cards.heroBody}>
+        <div className={cards.heroStageCol}>
+          <BrewTradingCard
+            recipe={recipe}
+            version={activeVersion}
+            flipped={isFlipped}
+            onFlippedChange={setIsFlipped}
+            size="hero"
+            imageSizes="(max-width: 900px) 90vw, 360px"
+          />
+
+          <article className={cards.heroActionsCard}>
             <h2>{recipe.title}</h2>
-            <div className={cards.statRow}>
-              <span className={cards.stat}>{recipe.brewer}</span>
-              <span className={cards.stat}>{recipe.brewTimeMin} min</span>
-              <span className={cards.stat}>{activeVersion.baseWaterGrams}g water</span>
-              <span className={cards.stat}>{activeVersion.baseDoseGrams}g dose</span>
-            </div>
             <p className={cards.quote}>{recipe.quote}</p>
 
             <div className={cards.cardActions}>
               <Link className={cards.actionPrimary} href={`/brew/${recipe.slug}`}>
                 Start Brew
               </Link>
-              <button className={cards.actionGhost} data-testid="share-remix-button" type="button" onClick={handleRemix}>
+              <button
+                className={cards.actionGhost}
+                type="button"
+                onClick={() => setIsFlipped((prev) => !prev)}
+              >
+                {isFlipped ? "Show Front ↺" : "Flip Back ↻"}
+              </button>
+              <button
+                className={cards.actionGhost}
+                data-testid="share-remix-button"
+                type="button"
+                onClick={handleRemix}
+              >
                 Remix Into My Studio
               </button>
             </div>
-            {message ? <p data-testid="share-message" className={cards.statusMessage}>{message}</p> : null}
-          </div>
-        </article>
+            {message ? (
+              <p data-testid="share-message" className={cards.statusMessage}>
+                {message}
+              </p>
+            ) : null}
+          </article>
+        </div>
 
         <article className={shell.panel}>
           <h2>Published Steps</h2>

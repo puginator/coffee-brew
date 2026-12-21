@@ -13,6 +13,8 @@
   --shadow: 0 18px 42px rgba(27, 16, 10, 0.14);
   --font-display: "Bungee", cursive;
   --font-body: "Source Sans 3", sans-serif;
+  --font-mono: ui-monospace, "SFMono-Regular", Menlo, Monaco, Consolas, monospace;
+  --font-serif: Georgia, "Iowan Old Style", "Times New Roman", serif;
 }
 
 * {
