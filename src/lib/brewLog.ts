@@ -124,7 +124,7 @@ export const FLAVOR_FAMILIES: {
   },
   {
     name: "Floral",
-    color: "#b5628f",
+    color: "#a35380",
     notes: ["Jasmine", "Rose", "Black tea", "Lavender"],
   },
   {
@@ -143,9 +143,104 @@ export const FLAVOR_FAMILIES: {
   { name: "Earthy", color: "#5e7a45", notes: ["Herbal", "Earthy", "Tobacco"] },
 ];
 
+const NOTE_INK_LIGHT = "#ffffff";
+const NOTE_INK_DARK = "#231811";
+const NOTE_FALLBACK_COLOR = "#5a4638";
+
+function channelLuminance(channel: number): number {
+  const value = channel / 255;
+  return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+}
+
+function relativeLuminance(hex: string): number {
+  const normalized = hex.replace("#", "");
+  const value =
+    normalized.length === 3
+      ? normalized
+          .split("")
+          .map((part) => `${part}${part}`)
+          .join("")
+      : normalized;
+  const red = Number.parseInt(value.slice(0, 2), 16);
+  const green = Number.parseInt(value.slice(2, 4), 16);
+  const blue = Number.parseInt(value.slice(4, 6), 16);
+  return (
+    0.2126 * channelLuminance(red) +
+    0.7152 * channelLuminance(green) +
+    0.0722 * channelLuminance(blue)
+  );
+}
+
+export function contrastRatio(foreground: string, background: string): number {
+  const lighter = Math.max(
+    relativeLuminance(foreground),
+    relativeLuminance(background),
+  );
+  const darker = Math.min(
+    relativeLuminance(foreground),
+    relativeLuminance(background),
+  );
+  return (lighter + 0.05) / (darker + 0.05);
+}
+
 export function noteColor(note: string): string {
   return (
     FLAVOR_FAMILIES.find((family) => family.notes.includes(note))?.color ??
-    "#5a4638"
+    NOTE_FALLBACK_COLOR
   );
+}
+
+export function contrastInk(
+  background: string,
+  light = "#fff8eb",
+  dark = NOTE_INK_DARK,
+): string {
+  return contrastRatio(dark, background) >= contrastRatio(light, background)
+    ? dark
+    : light;
+}
+
+export function noteInk(background: string): string {
+  return contrastInk(background, NOTE_INK_LIGHT, NOTE_INK_DARK);
+}
+
+export function noteChipStyle(note: string): {
+  backgroundColor: string;
+  background: string;
+  borderColor: string;
+  color: string;
+} {
+  const backgroundColor = noteColor(note);
+  return {
+    backgroundColor,
+    background: backgroundColor,
+    borderColor: backgroundColor,
+    color: noteInk(backgroundColor),
+  };
+}
+
+function mixHex(from: string, toward: string, amount: number): string {
+  const parse = (hex: string) => {
+    const value = hex.replace("#", "");
+    return [
+      Number.parseInt(value.slice(0, 2), 16),
+      Number.parseInt(value.slice(2, 4), 16),
+      Number.parseInt(value.slice(4, 6), 16),
+    ] as const;
+  };
+  const [r1, g1, b1] = parse(from);
+  const [r2, g2, b2] = parse(toward);
+  const mix = (a: number, b: number) =>
+    Math.round(a + (b - a) * amount)
+      .toString(16)
+      .padStart(2, "0");
+  return `#${mix(r1, r2)}${mix(g1, g2)}${mix(b1, b2)}`;
+}
+
+export function noteTextColor(note: string, background = "#fffdf7"): string {
+  let color = noteColor(note);
+  for (let step = 0; step < 16 && contrastRatio(color, background) < 4.5; step += 1) {
+    color = mixHex(color, NOTE_INK_DARK, 0.16);
+  }
+  return color;
 }

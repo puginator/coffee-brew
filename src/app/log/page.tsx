@@ -9,7 +9,8 @@ import { GoogleSignInButton } from "@/components/auth/GoogleSignInButton";
 import {
   deleteBrewLog,
   listBrewLogs,
-  noteColor,
+  noteChipStyle,
+  noteTextColor,
   tasteLabel,
   type BrewLogEntry,
 } from "@/lib/brewLog";
@@ -201,7 +202,7 @@ export default function BrewLogPage() {
               </div>
               <div className={styles.stat}>
                 <strong
-                  style={topNote ? { color: noteColor(topNote) } : undefined}
+                  style={topNote ? { color: noteTextColor(topNote) } : undefined}
                 >
                   {topNote ?? "—"}
                 </strong>
@@ -352,7 +353,7 @@ export default function BrewLogPage() {
                               <span
                                 key={note}
                                 className={styles.chipSmall}
-                                style={{ background: noteColor(note) }}
+                                style={noteChipStyle(note)}
                               >
                                 {note}
                               </span>

@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { FLAVOR_FAMILIES } from "@/lib/brewLog";
+import { FLAVOR_FAMILIES, noteInk } from "@/lib/brewLog";
 import styles from "@/styles/brewlog.module.css";
 
 interface FlavorWheelProps {
@@ -98,7 +98,7 @@ export function FlavorWheel({ selected, onToggle }: FlavorWheelProps) {
               <text
                 {...label}
                 className={styles.wheelLabel}
-                fill="#fff"
+                fill={noteInk(family.color)}
                 fontSize={11}
                 fontWeight={700}
               >
@@ -171,7 +171,7 @@ export function FlavorWheel({ selected, onToggle }: FlavorWheelProps) {
                   <text
                     {...label}
                     className={styles.wheelLabel}
-                    fill={isOn ? "#fff" : "#1f1610"}
+                    fill={isOn ? noteInk(open.color) : "#1f1610"}
                     fontSize={note.length > 10 ? 9.5 : 11}
                     fontWeight={600}
                   >

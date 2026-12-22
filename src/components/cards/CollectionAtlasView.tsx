@@ -9,7 +9,7 @@ import {
   BREW_LOG_UPDATED_EVENT,
   addBrewLog,
   listBrewLogs,
-  noteColor,
+  noteChipStyle,
   type BrewLogEntry,
 } from "@/lib/brewLog";
 import {
@@ -735,13 +735,7 @@ export function CollectionAtlasView() {
                           className={brewStyles.suggestedChip}
                           data-active={active}
                           style={
-                            active
-                              ? {
-                                  backgroundColor: noteColor(note),
-                                  borderColor: noteColor(note),
-                                  color: "#fff",
-                                }
-                              : undefined
+                            active ? noteChipStyle(note) : undefined
                           }
                           onClick={() =>
                             setQuickNotes((prev) =>

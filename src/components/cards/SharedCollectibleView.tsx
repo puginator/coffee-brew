@@ -8,6 +8,7 @@ import {
   getCollectibleCard,
   type CollectibleVariantTier,
 } from "@/lib/collectibles";
+import { noteChipStyle } from "@/lib/brewLog";
 import { buildCollectibleShareUrl, shareOrCopy } from "@/lib/share";
 import { CollectibleTradingCard } from "@/components/cards/CollectibleTradingCard";
 import cards from "@/styles/cards.module.css";
@@ -162,7 +163,11 @@ export function SharedCollectibleView({
           </p>
           <div className={cards.collectibleNoteStrip}>
             {card.tastingNotes.map((note) => (
-              <span key={note} className={cards.collectibleNotePill}>
+              <span
+                key={note}
+                className={cards.collectibleNotePill}
+                style={noteChipStyle(note)}
+              >
                 {note}
               </span>
             ))}

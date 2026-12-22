@@ -8,7 +8,7 @@ import {
 } from "react";
 import Image from "next/image";
 import clsx from "clsx";
-import { noteColor } from "@/lib/brewLog";
+import { contrastInk, noteChipStyle } from "@/lib/brewLog";
 import {
   ORIGIN_CARDS,
   PROCESS_CARDS,
@@ -192,6 +192,7 @@ export function CollectibleTradingCard({
 
   const themeVars = {
     "--pennant-bg": card.palette.pennantBg,
+    "--pennant-ink": contrastInk(card.palette.pennantBg),
     "--ribbon-bg": card.palette.ribbonBg,
     "--ribbon-shadow": card.palette.ribbonShadow,
     "--sun-inner": card.palette.sunInner,
@@ -387,7 +388,7 @@ export function CollectibleTradingCard({
                     <span
                       key={note}
                       className={styles.collectibleNotePill}
-                      style={{ backgroundColor: noteColor(note) }}
+                      style={noteChipStyle(note)}
                     >
                       {note}
                     </span>
@@ -529,7 +530,7 @@ export function CollectibleTradingCard({
                         <span
                           key={note}
                           className={styles.backNoteDot}
-                          style={{ backgroundColor: noteColor(note) }}
+                          style={noteChipStyle(note)}
                         >
                           {note}
                         </span>
@@ -547,7 +548,7 @@ export function CollectibleTradingCard({
                           <span
                             key={note}
                             className={styles.backNoteDot}
-                            style={{ backgroundColor: noteColor(note) }}
+                            style={noteChipStyle(note)}
                           >
                             {note}
                           </span>

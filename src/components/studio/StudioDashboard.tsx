@@ -11,6 +11,7 @@ import {
   publishRecipe,
   revokeShareLinks,
 } from "@/lib/repository";
+import { contrastInk } from "@/lib/brewLog";
 import { getBrewerArchetype } from "@/lib/cards";
 import shell from "@/styles/shell.module.css";
 import studio from "@/styles/studio.module.css";
@@ -110,7 +111,10 @@ export function StudioDashboard() {
                   <div className={studio.dashBadges}>
                     <span
                       className={studio.dashArchetype}
-                      style={{ background: archetype.pennantBg }}
+                      style={{
+                        background: archetype.pennantBg,
+                        color: contrastInk(archetype.pennantBg),
+                      }}
                     >
                       {archetype.label}
                     </span>

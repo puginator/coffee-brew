@@ -9,7 +9,7 @@ import { useAuthState } from "@/components/auth/useAuthState";
 import {
   BREW_LOG_UPDATED_EVENT,
   listBrewLogs,
-  noteColor,
+  noteTextColor,
   type BrewLogEntry,
 } from "@/lib/brewLog";
 import { buildSeedRecipes } from "@/lib/data/legacy";
@@ -196,7 +196,7 @@ export default function ProfilePage() {
           <span>varietal cards</span>
         </div>
         <div className={styles.stat}>
-          <strong style={topNote ? { color: noteColor(topNote) } : undefined}>
+          <strong style={topNote ? { color: noteTextColor(topNote) } : undefined}>
             {topNote ?? "—"}
           </strong>
           <span>signature note</span>

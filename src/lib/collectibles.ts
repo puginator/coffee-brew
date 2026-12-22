@@ -335,7 +335,7 @@ export const ORIGIN_CARDS: OriginCard[] = [
     imageUrl: "/assets/images/origins/brazil.png",
     palette: {
       ...REGION_PALETTES["latin-america"],
-      pennantBg: "#b56b1d",
+      pennantBg: "#a15f1a",
       ribbonBg: "#1d5742",
     },
   },
@@ -381,7 +381,7 @@ export const ORIGIN_CARDS: OriginCard[] = [
     imageUrl: "/assets/images/origins/costa-rica.png",
     palette: {
       ...REGION_PALETTES["latin-america"],
-      pennantBg: "#c46224",
+      pennantBg: "#ae5720",
       ribbonBg: "#21506e",
     },
   },
@@ -404,7 +404,7 @@ export const ORIGIN_CARDS: OriginCard[] = [
     imageUrl: "/assets/images/origins/panama.png",
     palette: {
       ...REGION_PALETTES["latin-america"],
-      pennantBg: "#b5628f",
+      pennantBg: "#a35380",
       ribbonBg: "#1e554a",
     },
   },
@@ -538,7 +538,7 @@ export const ORIGIN_CARDS: OriginCard[] = [
     imageUrl: "/assets/images/origins/papua-new-guinea.png",
     palette: {
       ...REGION_PALETTES["asia-pacific"],
-      pennantBg: "#b56b1d",
+      pennantBg: "#a15f1a",
       ribbonBg: "#225343",
     },
   },
@@ -610,7 +610,7 @@ export const PROCESS_CARDS: ProcessCard[] = [
     story: "Skin is removed while golden sticky mucilage stays on the bean during drying, coating the cup in caramel.",
     imageUrl: "/assets/images/processes/honey.png",
     palette: {
-      pennantBg: "#b56b1d",
+      pennantBg: "#a15f1a",
       ribbonBg: "#5c3416",
       ribbonShadow: "#2e190a",
       sunInner: "#fdf0c4",
@@ -783,7 +783,7 @@ export const VARIETAL_CARDS: VarietalCard[] = [
     story: "The French Bourbon island lineage—parent of countless modern cultivars and café classics.",
     imageUrl: "/assets/images/varietals/bourbon.png",
     palette: {
-      pennantBg: "#b56b1d",
+      pennantBg: "#a15f1a",
       ribbonBg: "#5c3416",
       ribbonShadow: "#2e190a",
       sunInner: "#fdf0c4",

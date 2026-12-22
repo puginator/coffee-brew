@@ -69,7 +69,7 @@ const ARCHETYPES: Record<BrewerArchetypeKey, BrewerArchetype> = {
   batch: {
     key: "batch",
     label: "Batch Brew",
-    pennantBg: "#b56b1d",
+    pennantBg: "#a15f1a",
     ribbonBg: "#2f3e46",
     ribbonShadow: "#172024",
     sunInner: "#fce8c2",

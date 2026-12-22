@@ -8,7 +8,7 @@ import { useAuthState } from "@/components/auth/useAuthState";
 import { BrewTradingCard } from "@/components/cards/BrewTradingCard";
 import { CollectibleTradingCard } from "@/components/cards/CollectibleTradingCard";
 import { FlavorWheel } from "@/components/brewlog/FlavorWheel";
-import { addBrewLog, listBrewLogs, nextTimeTip, noteColor, tasteLabel } from "@/lib/brewLog";
+import { addBrewLog, listBrewLogs, nextTimeTip, noteChipStyle, tasteLabel } from "@/lib/brewLog";
 import { HOLO_UNLOCK_BREWS, summarizeCardProgress, type CardProgress } from "@/lib/cards";
 import {
   ORIGIN_CARDS,
@@ -531,13 +531,7 @@ export function BrewLogSheet({
                           className={styles.suggestedChip}
                           data-active={active}
                           style={
-                            active
-                              ? {
-                                  backgroundColor: noteColor(note),
-                                  borderColor: noteColor(note),
-                                  color: "#fff",
-                                }
-                              : undefined
+                            active ? noteChipStyle(note) : undefined
                           }
                           onClick={() => toggleNote(note)}
                         >
@@ -565,7 +559,7 @@ export function BrewLogSheet({
                           key={note}
                           type="button"
                           className={styles.chip}
-                          style={{ background: noteColor(note) }}
+                          style={noteChipStyle(note)}
                           initial={{ scale: 0, opacity: 0 }}
                           animate={{ scale: 1, opacity: 1 }}
                           exit={{ scale: 0, opacity: 0 }}

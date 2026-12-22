@@ -10,7 +10,7 @@ import {
 import Image from "next/image";
 import clsx from "clsx";
 import { formatSeconds, toRatioLabel } from "@/lib/brew/format";
-import { noteColor } from "@/lib/brewLog";
+import { contrastInk, noteChipStyle } from "@/lib/brewLog";
 import {
   HOLO_UNLOCK_BREWS,
   formatMedallionRatio,
@@ -160,6 +160,7 @@ export function BrewTradingCard({
 
   const themeVars = {
     "--pennant-bg": archetype.pennantBg,
+    "--pennant-ink": contrastInk(archetype.pennantBg),
     "--ribbon-bg": archetype.ribbonBg,
     "--ribbon-shadow": archetype.ribbonShadow,
     "--sun-inner": archetype.sunInner,
@@ -535,7 +536,7 @@ export function BrewTradingCard({
                               <span
                                 key={note}
                                 className={styles.backNoteDot}
-                                style={{ backgroundColor: noteColor(note) }}
+                                style={noteChipStyle(note)}
                               >
                                 {note}
                               </span>

@@ -552,7 +552,7 @@
   left: -2px;
   z-index: 5;
   background: var(--pennant-bg, #b93822);
-  color: #fff8eb;
+  color: var(--pennant-ink, #fff8eb);
   font-weight: 800;
   font-size: 0.67rem;
   letter-spacing: 0.1em;
@@ -649,7 +649,7 @@
   font-family: var(--font-mono);
   font-size: 0.68rem;
   font-weight: 700;
-  color: #f6c945;
+  color: #ffe08a;
   flex-shrink: 0;
 }
 
@@ -1022,7 +1022,7 @@
 }
 
 .playTag[data-kind="prep"] { background: #7c6042; }
-.playTag[data-kind="bloom"] { background: #c78312; }
+.playTag[data-kind="bloom"] { background: #94620d; }
 .playTag[data-kind="pour"] { background: #b93822; }
 .playTag[data-kind="wait"] { background: #1c5a4f; }
 .playTag[data-kind="stir"] { background: #6c3e7a; }
@@ -1149,6 +1149,7 @@
   font-size: 0.54rem;
   font-weight: 700;
   color: #fff;
+  background-color: #5a4638;
   padding: 0.05rem 0.34rem;
   border-radius: 999px;
 }
@@ -1634,7 +1635,7 @@
 }
 
 .waxStampReserve {
-  background: linear-gradient(135deg, #4b5866, #7a8b9c);
+  background: linear-gradient(135deg, #4b5866, #667583);
   color: #ffffff;
   border-color: #36414d;
 }
@@ -1661,6 +1662,7 @@
 
 .collectibleNotePill {
   color: #ffffff;
+  background-color: #5a4638;
   font-size: 0.64rem;
   font-weight: 800;
   letter-spacing: 0.03em;

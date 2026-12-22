@@ -259,7 +259,7 @@
 }
 
 .blueprintPhase[data-kind="prep"] { background: #7c6042; }
-.blueprintPhase[data-kind="bloom"] { background: #c78312; }
+.blueprintPhase[data-kind="bloom"] { background: #94620d; }
 .blueprintPhase[data-kind="pour"] { background: #b93822; }
 .blueprintPhase[data-kind="wait"] { background: #1c5a4f; }
 .blueprintPhase[data-kind="stir"] { background: #6c3e7a; }
