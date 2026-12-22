@@ -17,6 +17,9 @@ const entryFields = {
   taste: v.number(),
   notes: v.array(v.string()),
   comment: v.string(),
+  originId: v.optional(v.string()),
+  processId: v.optional(v.string()),
+  varietalId: v.optional(v.string()),
   brewedAt: v.string(),
 };
 
@@ -30,11 +33,22 @@ export const addBrewLog = mutation({
       throw new ConvexError("Pick a rating from 1 to 5 stars.");
     }
     const id = await ctx.db.insert("brewLogs", {
-      ...args,
+      recipeId: args.recipeId,
+      recipeSlug: args.recipeSlug,
+      recipeTitle: args.recipeTitle,
+      brewer: args.brewer,
+      coverImageUrl: args.coverImageUrl,
+      waterGrams: args.waterGrams,
+      doseGrams: args.doseGrams,
+      rating: args.rating,
       ownerId,
       taste: Math.max(-1, Math.min(1, args.taste)),
       notes: args.notes.slice(0, 12).map((note) => note.slice(0, 40)),
       comment: args.comment.slice(0, 500),
+      brewedAt: args.brewedAt,
+      ...(args.originId ? { originId: args.originId.slice(0, 40) } : {}),
+      ...(args.processId ? { processId: args.processId.slice(0, 40) } : {}),
+      ...(args.varietalId ? { varietalId: args.varietalId.slice(0, 40) } : {}),
     });
     return id as string;
   },
@@ -64,6 +78,9 @@ export const listMyBrewLogs = query({
       taste: doc.taste,
       notes: doc.notes,
       comment: doc.comment,
+      originId: doc.originId,
+      processId: doc.processId,
+      varietalId: doc.varietalId,
       brewedAt: doc.brewedAt,
     }));
   },

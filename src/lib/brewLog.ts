@@ -19,6 +19,12 @@ export interface BrewLogEntry {
   taste: number;
   notes: string[];
   comment: string;
+  /** Optional coffee-growing country card id (e.g. "ethiopia"). */
+  originId?: string;
+  /** Optional processing method card id (e.g. "washed"). */
+  processId?: string;
+  /** Optional cultivar / varietal card id (e.g. "gesha"). */
+  varietalId?: string;
   brewedAt: string;
 }
 

@@ -12,10 +12,15 @@ import {
 } from "@/lib/brewLog";
 import { buildSeedRecipes } from "@/lib/data/legacy";
 import { summarizeCardProgress } from "@/lib/cards";
+import {
+  ALL_COLLECTIBLE_CARDS,
+  summarizeCollectibleProgress,
+} from "@/lib/collectibles";
 import styles from "@/styles/shell.module.css";
 
 const navItems = [
   { href: "/", label: "Library" },
+  { href: "/collection", label: "Collection" },
   { href: "/studio", label: "Studio" },
   { href: "/studio/new", label: "New Card" },
   { href: "/log", label: "Brew Log" },
@@ -57,6 +62,14 @@ export function SiteHeader() {
         (recipe) => summarizeCardProgress(recipe, logs).isHolo,
       ).length,
     [logs, seedDeck],
+  );
+
+  const collectiblesUnlocked = useMemo(
+    () =>
+      ALL_COLLECTIBLE_CARDS.filter(
+        (card) => summarizeCollectibleProgress(card, logs).isUnlocked,
+      ).length,
+    [logs],
   );
 
   return (
@@ -111,6 +124,16 @@ export function SiteHeader() {
               {item.label}
             </Link>
           ))}
+          <Link
+            href="/collection"
+            className={clsx(
+              styles.holoPill,
+              collectiblesUnlocked > 0 && styles.holoPillLit,
+            )}
+            title="View your Origin & Process Collection"
+          >
+            ✦ {collectiblesUnlocked}/{ALL_COLLECTIBLE_CARDS.length}
+          </Link>
           <Link
             href="/profile"
             className={clsx(

@@ -14,6 +14,11 @@ import {
   type BrewLogEntry,
 } from "@/lib/brewLog";
 import { summarizeCardProgress } from "@/lib/cards";
+import {
+  getOriginCard,
+  getProcessCard,
+  getVarietalCard,
+} from "@/lib/collectibles";
 import { errorMessage } from "@/lib/errors";
 import shell from "@/styles/shell.module.css";
 import styles from "@/styles/brewlog.module.css";
@@ -121,8 +126,16 @@ export default function BrewLogPage() {
         <div className={shell.introPanel}>
           <h1 className={shell.pageTitle}>Brew Log</h1>
           <p className={shell.pageSubtitle}>
-            Every cup you rate after a guided brew lands here and powers your trading-card Holo unlocks.
+            Every cup you rate after a guided brew lands here—powering brewer Holo unlocks and Origin &amp; Process collectible stamps.
           </p>
+          <div className={shell.chipRow}>
+            <Link href="/collection" className={shell.chip}>
+              Open Collection →
+            </Link>
+            <Link href="/profile" className={shell.chip}>
+              Collector Passport →
+            </Link>
+          </div>
         </div>
 
         {!signedIn && isConvexEnabled && !isLoading ? (
@@ -154,12 +167,18 @@ export default function BrewLogPage() {
               ☕
             </motion.span>
             <p>
-              No brews logged yet. Finish a guided brew and rate it to start
-              your log and stamp your first card.
+              No brews logged yet. Finish a guided brew and rate it to stamp
+              brewer cards—or open Collection to quick-stamp an Origin or Process
+              cup.
             </p>
-            <Link href="/" className={styles.primaryButton}>
-              Pick a brew
-            </Link>
+            <div className={styles.savedActionsRow}>
+              <Link href="/" className={styles.primaryButton}>
+                Pick a brew
+              </Link>
+              <Link href="/collection" className={styles.ghostButton}>
+                Browse Collection
+              </Link>
+            </div>
           </motion.div>
         ) : (
           <>
@@ -290,6 +309,43 @@ export default function BrewLogPage() {
                           {tasteLabel(entry.taste).toLowerCase()} ·{" "}
                           {entry.waterGrams}g / {entry.doseGrams}g
                         </p>
+                        {entry.originId || entry.processId || entry.varietalId ? (
+                          <div className={styles.logBeanBadges}>
+                            {(() => {
+                              const origin = getOriginCard(entry.originId);
+                              const process = getProcessCard(entry.processId);
+                              const varietal = getVarietalCard(entry.varietalId);
+                              return (
+                                <>
+                                  {origin ? (
+                                    <Link
+                                      href={`/share/card/${origin.id}`}
+                                      className={styles.logBeanBadge}
+                                    >
+                                      {origin.flag} {origin.name}
+                                    </Link>
+                                  ) : null}
+                                  {process ? (
+                                    <Link
+                                      href={`/share/card/${process.id}`}
+                                      className={styles.logBeanBadge}
+                                    >
+                                      ✦ {process.name}
+                                    </Link>
+                                  ) : null}
+                                  {varietal ? (
+                                    <Link
+                                      href={`/share/card/${varietal.id}`}
+                                      className={styles.logBeanBadge}
+                                    >
+                                      ◆ {varietal.name}
+                                    </Link>
+                                  ) : null}
+                                </>
+                              );
+                            })()}
+                          </div>
+                        ) : null}
                         {entry.notes.length ? (
                           <div className={styles.chips}>
                             {entry.notes.map((note) => (

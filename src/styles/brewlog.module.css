@@ -706,6 +706,141 @@
   border-color: #b93822;
 }
 
+.stampSlotReserve {
+  border-color: #6f7f8f;
+  background: linear-gradient(135deg, #e7edf2, #f9fbfc, #cfd9e2);
+}
+
+.beanPickerRow {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 0.65rem;
+  margin-top: 0.75rem;
+}
+
+.beanField {
+  display: grid;
+  gap: 0.28rem;
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: var(--ink-soft);
+}
+
+.beanSelect {
+  width: 100%;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 0.5rem 0.65rem;
+  background: #fffcf6;
+  color: var(--ink);
+  font-size: 0.84rem;
+  font-weight: 600;
+}
+
+.suggestedBox {
+  margin-top: 0.65rem;
+  padding: 0.6rem 0.72rem;
+  border-radius: 12px;
+  background: #faf3e4;
+  border: 1px dashed #cdb48d;
+  display: grid;
+  gap: 0.42rem;
+}
+
+.suggestedTitle {
+  font-size: 0.74rem;
+  font-weight: 800;
+  color: #5b402a;
+}
+
+.suggestedChips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.suggestedChip {
+  border: 1px solid #cbb18d;
+  background: #fffdf8;
+  color: #2c1e14;
+  border-radius: 999px;
+  padding: 0.24rem 0.62rem;
+  font-size: 0.74rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 120ms ease;
+}
+
+.suggestedChip:hover {
+  transform: translateY(-1px);
+}
+
+.quickStars {
+  display: flex;
+  gap: 0.35rem;
+}
+
+.quickStar {
+  border: none;
+  background: transparent;
+  font-size: 1.5rem;
+  line-height: 1;
+  color: #d6c4a8;
+  cursor: pointer;
+  padding: 0.1rem;
+}
+
+.quickStar[data-lit="true"] {
+  color: #e29d24;
+}
+
+.collectibleRevealSection {
+  display: grid;
+  gap: 0.75rem;
+  width: 100%;
+  justify-items: center;
+}
+
+.collectibleRevealGrid {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 1rem;
+  width: 100%;
+}
+
+.savedActionsRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  justify-content: center;
+  align-items: center;
+}
+
+.logBeanBadges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin: 0.28rem 0 0.35rem;
+}
+
+.logBeanBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.16rem 0.52rem;
+  border-radius: 999px;
+  background: #f5ebd6;
+  border: 1px solid #d4bf99;
+  color: #2c1e14;
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+.logBeanBadge:hover {
+  border-color: var(--accent);
+}
+
 .stampSlotHolo {
   border-color: #231811;
   background: linear-gradient(135deg, #f7edd9, #e5f3fb, #fbe6f2, #f7efc9);

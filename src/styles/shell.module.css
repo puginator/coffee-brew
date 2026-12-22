@@ -172,6 +172,12 @@
   padding: 0.22rem 0.6rem;
   font-size: 0.74rem;
   font-weight: 700;
+  color: inherit;
+  text-decoration: none;
+}
+
+a.chip:hover {
+  border-color: #c9a66b;
 }
 
 .searchWrap {

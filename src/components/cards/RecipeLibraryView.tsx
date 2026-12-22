@@ -17,6 +17,10 @@ import {
   summarizeCardProgress,
   type BrewerArchetypeKey,
 } from "@/lib/cards";
+import {
+  ALL_COLLECTIBLE_CARDS,
+  summarizeCollectibleProgress,
+} from "@/lib/collectibles";
 import { BrewTradingCard } from "@/components/cards/BrewTradingCard";
 import { RecipeCard } from "@/components/cards/RecipeCard";
 import styles from "@/styles/cards.module.css";
@@ -123,6 +127,14 @@ export function RecipeLibraryView() {
     [progressMap, recipes],
   );
 
+  const collectiblesUnlocked = useMemo(
+    () =>
+      ALL_COLLECTIBLE_CARDS.filter(
+        (card) => summarizeCollectibleProgress(card, logs).isUnlocked,
+      ).length,
+    [logs],
+  );
+
   const filterCounts = useMemo(() => {
     const counts: Record<DeckFilter, number> = {
       all: recipes.length,
@@ -188,17 +200,25 @@ export function RecipeLibraryView() {
           <div>
             <h1 className={shell.pageTitle}>Brew Card Library</h1>
             <p className={shell.pageSubtitle}>
-              Vintage wax-pack brew cards with engraved specs on the back. Log {HOLO_UNLOCK_BREWS} brews on any card to unlock its Holographic Foil finish.
+              Vintage wax-pack brew cards with engraved specs on the back. Log{" "}
+              {HOLO_UNLOCK_BREWS} brews on any card to unlock its Holographic Foil
+              finish—and stamp Origin &amp; Process collectibles when you log the
+              beans.
             </p>
           </div>
-          <button
-            type="button"
-            className={styles.drawButton}
-            onClick={handleDrawRandom}
-            disabled={!recipes.length}
-          >
-            ✦ Draw Random Card
-          </button>
+          <div className={styles.introActions}>
+            <Link href="/collection" className={styles.actionGhost}>
+              Open Collection →
+            </Link>
+            <button
+              type="button"
+              className={styles.drawButton}
+              onClick={handleDrawRandom}
+              disabled={!recipes.length}
+            >
+              ✦ Draw Random Card
+            </button>
+          </div>
         </div>
 
         <div className={shell.chipRow}>
@@ -207,6 +227,10 @@ export function RecipeLibraryView() {
           <span className={shell.chip}>
             {holoCount}/{recipes.length} Holo Unlocked
           </span>
+          <Link href="/collection" className={shell.chip}>
+            {collectiblesUnlocked}/{ALL_COLLECTIBLE_CARDS.length} Origins &amp;
+            Processes
+          </Link>
         </div>
       </div>
 

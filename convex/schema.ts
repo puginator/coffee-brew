@@ -100,6 +100,9 @@ export default defineSchema({
     taste: v.number(),
     notes: v.array(v.string()),
     comment: v.string(),
+    originId: v.optional(v.string()),
+    processId: v.optional(v.string()),
+    varietalId: v.optional(v.string()),
     brewedAt: v.string(),
   }).index("by_owner_brewed", ["ownerId", "brewedAt"]),
 });

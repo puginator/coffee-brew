@@ -18,6 +18,7 @@ import {
   summarizeCardProgress,
 } from "@/lib/cards";
 import { formatSeconds } from "@/lib/brew/format";
+import { buildRecipeShareUrl, shareOrCopy } from "@/lib/share";
 import { BrewTradingCard } from "@/components/cards/BrewTradingCard";
 import styles from "@/styles/cards.module.css";
 import shell from "@/styles/shell.module.css";
@@ -94,32 +95,46 @@ export function RecipeDetailView({ slug }: RecipeDetailViewProps) {
     }
   }
 
-  async function handlePublishAndShare() {
-    if (!recipe || !user || recipe.ownerId !== user.id) {
-      setMessage("Only the owner can publish and share this recipe.");
-      return;
+  async function handleShare() {
+    if (!recipe) return;
+
+    const isOwner = Boolean(user && recipe.ownerId === user.id);
+    const isSeed = recipe.id.startsWith("seed-") || !recipe.ownerId;
+
+    let token: string | null = null;
+    if (isOwner && user) {
+      const published = await publishRecipe(recipe.id, user.id);
+      if (!published) {
+        setMessage("Publishing failed.");
+        return;
+      }
+      setRecipe(published);
+      const link = await createOrGetShareLink(published.id, user.id);
+      if (!link) {
+        setMessage("Share link creation failed.");
+        return;
+      }
+      token = link.token;
     }
 
-    const published = await publishRecipe(recipe.id, user.id);
-    if (!published) {
-      setMessage("Publishing failed.");
-      return;
-    }
-    const link = await createOrGetShareLink(published.id, user.id);
-    if (!link) {
-      setMessage("Share link creation failed.");
-      return;
-    }
-
-    const url = `${window.location.origin}/share/${link.token}`;
+    const url = buildRecipeShareUrl(window.location.origin, {
+      slug: recipe.slug,
+      token,
+      isSeed: isSeed && !token,
+    });
     setShareUrl(url);
-    try {
-      await navigator.clipboard.writeText(url);
-      setMessage("Share URL copied to clipboard.");
-    } catch {
-      setMessage("Share URL ready.");
-    }
-    setRecipe(published);
+    const result = await shareOrCopy(
+      url,
+      recipe.title,
+      `Brew ${recipe.title} on Coffee Brew Lab`,
+    );
+    setMessage(
+      result === "shared"
+        ? "Shared!"
+        : result === "copied"
+          ? "Share URL copied to clipboard."
+          : "Share URL ready.",
+    );
   }
 
   if (isLoading) {
@@ -213,16 +228,16 @@ export function RecipeDetailView({ slug }: RecipeDetailViewProps) {
               >
                 Remix Card
               </button>
-              {recipe.ownerId && user?.id === recipe.ownerId ? (
-                <button
-                  className={styles.actionSubtle}
-                  data-testid="detail-publish-share-button"
-                  type="button"
-                  onClick={handlePublishAndShare}
-                >
-                  Publish + Share
-                </button>
-              ) : null}
+              <button
+                className={styles.actionSubtle}
+                data-testid="detail-publish-share-button"
+                type="button"
+                onClick={() => void handleShare()}
+              >
+                {recipe.ownerId && user?.id === recipe.ownerId
+                  ? "Publish + Share"
+                  : "Share Card"}
+              </button>
             </div>
 
             {message ? (

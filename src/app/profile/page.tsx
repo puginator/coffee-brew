@@ -19,6 +19,13 @@ import {
   getCollectorRank,
   summarizeCardProgress,
 } from "@/lib/cards";
+import {
+  ORIGIN_CARDS,
+  PROCESS_CARDS,
+  VARIETAL_CARDS,
+  VARIANT_META,
+  summarizeCollectibleProgress,
+} from "@/lib/collectibles";
 import shell from "@/styles/shell.module.css";
 import styles from "@/styles/brewlog.module.css";
 
@@ -77,6 +84,34 @@ export default function ProfilePage() {
   const goldCount = cardSummaries.filter((c) => c.progress.tier === "gold-holo").length;
   const rank = getCollectorRank(logs.length, holoCount);
   const topNote = topFlavorNote(logs);
+
+  const originSummaries = useMemo(
+    () =>
+      ORIGIN_CARDS.map((card) => ({
+        card,
+        progress: summarizeCollectibleProgress(card, logs),
+      })),
+    [logs],
+  );
+  const processSummaries = useMemo(
+    () =>
+      PROCESS_CARDS.map((card) => ({
+        card,
+        progress: summarizeCollectibleProgress(card, logs),
+      })),
+    [logs],
+  );
+  const varietalSummaries = useMemo(
+    () =>
+      VARIETAL_CARDS.map((card) => ({
+        card,
+        progress: summarizeCollectibleProgress(card, logs),
+      })),
+    [logs],
+  );
+  const originsCollected = originSummaries.filter((c) => c.progress.isUnlocked).length;
+  const processesCollected = processSummaries.filter((c) => c.progress.isUnlocked).length;
+  const varietalsCollected = varietalSummaries.filter((c) => c.progress.isUnlocked).length;
 
   if (isLoading) {
     return <p>Loading passport...</p>;
@@ -141,6 +176,24 @@ export default function ProfilePage() {
             {holoCount}/{deck.length}
           </strong>
           <span>holo unlocked{goldCount > 0 ? ` (${goldCount} gold)` : ""}</span>
+        </div>
+        <div className={styles.stat}>
+          <strong>
+            {originsCollected}/{ORIGIN_CARDS.length}
+          </strong>
+          <span>origin cards</span>
+        </div>
+        <div className={styles.stat}>
+          <strong>
+            {processesCollected}/{PROCESS_CARDS.length}
+          </strong>
+          <span>process cards</span>
+        </div>
+        <div className={styles.stat}>
+          <strong>
+            {varietalsCollected}/{VARIETAL_CARDS.length}
+          </strong>
+          <span>varietal cards</span>
         </div>
         <div className={styles.stat}>
           <strong style={topNote ? { color: noteColor(topNote) } : undefined}>
@@ -218,6 +271,89 @@ export default function ProfilePage() {
                   {progress.bestRating
                     ? `Best ${progress.bestRating}★`
                     : archetype.label}
+                </span>
+              </div>
+            </Link>
+          ))}
+        </div>
+      </article>
+
+      <article className={shell.panel}>
+        <div className={styles.stampBookHead}>
+          <div>
+            <h2>Origin Atlas, Process Lab &amp; Varietal Lab</h2>
+            <p className={styles.muted}>
+              Collect all {ORIGIN_CARDS.length} origins, {PROCESS_CARDS.length} processes, and{" "}
+              {VARIETAL_CARDS.length} cultivars—evolve cards from First Press to Reserve, Holo, and Mythic Gold.
+            </p>
+          </div>
+          <Link href="/collection" className={styles.passportLink}>
+            Open Collection →
+          </Link>
+        </div>
+
+        <div className={styles.stampGrid}>
+          {[...originSummaries, ...processSummaries, ...varietalSummaries].map(
+            ({ card, progress }) => (
+            <Link
+              key={`${card.kind}:${card.id}`}
+              href={`/share/card/${card.id}`}
+              className={clsx(
+                styles.stampSlot,
+                progress.tier === "uncharted" && styles.stampSlotEmpty,
+                progress.tier === "first-press" && styles.stampSlotStamped,
+                progress.tier === "reserve" && styles.stampSlotReserve,
+                progress.tier === "holo" && styles.stampSlotHolo,
+                progress.tier === "mythic-gold" && styles.stampSlotGold,
+              )}
+            >
+              <div className={styles.stampSlotTop}>
+                <span className={styles.stampNum}>
+                  #
+                  {card.kind === "origin"
+                    ? "O"
+                    : card.kind === "process"
+                      ? "P"
+                      : "V"}
+                  {String(card.cardNumber).padStart(2, "0")}
+                </span>
+                <span
+                  className={clsx(
+                    styles.stampBadge,
+                    progress.tier === "holo" && styles.stampBadgeHolo,
+                    progress.tier === "mythic-gold" && styles.stampBadgeGold,
+                  )}
+                >
+                  {progress.brewCount > 0
+                    ? VARIANT_META[progress.tier].shortLabel
+                    : "Uncharted"}
+                </span>
+              </div>
+
+              <div
+                className={styles.stampArtWrap}
+                style={{
+                  background: `radial-gradient(circle at 50% 45%, ${card.palette.sunInner}, ${card.palette.sunMid})`,
+                }}
+              >
+                <Image
+                  src={card.imageUrl}
+                  alt={card.name}
+                  fill
+                  sizes="110px"
+                  className={styles.stampArtImg}
+                />
+              </div>
+
+              <div className={styles.stampFoot}>
+                <strong>
+                  {card.kind === "origin" ? `${card.flag} ` : ""}
+                  {card.name}
+                </strong>
+                <span>
+                  {progress.brewCount > 0
+                    ? `${progress.brewCount} ${progress.brewCount === 1 ? "brew" : "brews"}`
+                    : card.tastingNotes.slice(0, 2).join(" · ")}
                 </span>
               </div>
             </Link>

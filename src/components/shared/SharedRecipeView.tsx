@@ -8,6 +8,7 @@ import { AuthGate } from "@/components/auth/AuthGate";
 import { useAuthState } from "@/components/auth/useAuthState";
 import { getRecipeByShareToken, remixRecipeFromShareToken } from "@/lib/repository";
 import { formatSeconds } from "@/lib/brew/format";
+import { shareOrCopy } from "@/lib/share";
 import { BrewTradingCard } from "@/components/cards/BrewTradingCard";
 import cards from "@/styles/cards.module.css";
 import shell from "@/styles/shell.module.css";
@@ -64,6 +65,23 @@ export function SharedRecipeView({ token }: SharedRecipeViewProps) {
     }
 
     router.push(`/studio/${remixed.id}/edit`);
+  }
+
+  async function handleShareLink() {
+    if (!recipe) return;
+    const url = `${window.location.origin}/share/${token}`;
+    const result = await shareOrCopy(
+      url,
+      recipe.title,
+      `Brew ${recipe.title} on Coffee Brew Lab`,
+    );
+    setMessage(
+      result === "shared"
+        ? "Shared!"
+        : result === "copied"
+          ? "Share link copied."
+          : url,
+    );
   }
 
   if (loading) {
@@ -126,6 +144,13 @@ export function SharedRecipeView({ token }: SharedRecipeViewProps) {
                 onClick={handleRemix}
               >
                 Remix Into My Studio
+              </button>
+              <button
+                className={cards.actionGhost}
+                type="button"
+                onClick={() => void handleShareLink()}
+              >
+                Share Link
               </button>
             </div>
             {message ? (

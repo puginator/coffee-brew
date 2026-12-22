@@ -6,9 +6,23 @@ import Link from "next/link";
 import { AnimatePresence, MotionConfig, motion } from "framer-motion";
 import { useAuthState } from "@/components/auth/useAuthState";
 import { BrewTradingCard } from "@/components/cards/BrewTradingCard";
+import { CollectibleTradingCard } from "@/components/cards/CollectibleTradingCard";
 import { FlavorWheel } from "@/components/brewlog/FlavorWheel";
 import { addBrewLog, listBrewLogs, nextTimeTip, noteColor, tasteLabel } from "@/lib/brewLog";
 import { HOLO_UNLOCK_BREWS, summarizeCardProgress, type CardProgress } from "@/lib/cards";
+import {
+  ORIGIN_CARDS,
+  PROCESS_CARDS,
+  VARIETAL_CARDS,
+  VARIANT_META,
+  getOriginCard,
+  getProcessCard,
+  getVarietalCard,
+  getSuggestedNotesForBrew,
+  summarizeCollectibleProgress,
+  type CollectibleCard,
+  type CollectibleProgress,
+} from "@/lib/collectibles";
 import { errorMessage } from "@/lib/errors";
 import type { Recipe } from "@/lib/types";
 import styles from "@/styles/brewlog.module.css";
@@ -120,15 +134,29 @@ export function BrewLogSheet({
   );
   const [taste, setTaste] = useState(0);
   const [notes, setNotes] = useState<string[]>([]);
+  const [originId, setOriginId] = useState<string>("");
+  const [processId, setProcessId] = useState<string>("");
+  const [varietalId, setVarietalId] = useState<string>("");
   const [comment, setComment] = useState("");
   const [showWheel, setShowWheel] = useState(false);
   const [status, setStatus] = useState<"idle" | "saving" | "saved">("idle");
   const [error, setError] = useState("");
   const [dismissed, setDismissed] = useState(false);
   const [cardProgress, setCardProgress] = useState<CardProgress | null>(null);
+  const [unlockedCollectibles, setUnlockedCollectibles] = useState<
+    Array<{ card: CollectibleCard; progress: CollectibleProgress }>
+  >([]);
 
   const label = tasteLabel(taste);
   const tip = nextTimeTip(taste);
+  const selectedOrigin = getOriginCard(originId);
+  const selectedProcess = getProcessCard(processId);
+  const selectedVarietal = getVarietalCard(varietalId);
+  const suggestedNotes = getSuggestedNotesForBrew(
+    originId,
+    processId,
+    varietalId,
+  );
 
   if (dismissed) return null;
 
@@ -153,6 +181,9 @@ export function BrewLogSheet({
           taste,
           notes,
           comment: comment.trim(),
+          originId: originId || undefined,
+          processId: processId || undefined,
+          varietalId: varietalId || undefined,
           brewedAt: new Date().toISOString(),
         },
         Boolean(user),
@@ -160,8 +191,35 @@ export function BrewLogSheet({
       try {
         const updatedLogs = await listBrewLogs(Boolean(user));
         setCardProgress(summarizeCardProgress(recipe, updatedLogs));
+        const earned: Array<{
+          card: CollectibleCard;
+          progress: CollectibleProgress;
+        }> = [];
+        if (selectedOrigin) {
+          earned.push({
+            card: selectedOrigin,
+            progress: summarizeCollectibleProgress(selectedOrigin, updatedLogs),
+          });
+        }
+        if (selectedProcess) {
+          earned.push({
+            card: selectedProcess,
+            progress: summarizeCollectibleProgress(selectedProcess, updatedLogs),
+          });
+        }
+        if (selectedVarietal) {
+          earned.push({
+            card: selectedVarietal,
+            progress: summarizeCollectibleProgress(
+              selectedVarietal,
+              updatedLogs,
+            ),
+          });
+        }
+        setUnlockedCollectibles(earned);
       } catch {
         setCardProgress(null);
+        setUnlockedCollectibles([]);
       }
       setStatus("saved");
     } catch (saveError) {
@@ -246,14 +304,47 @@ export function BrewLogSheet({
                   </motion.div>
                 </>
               ) : null}
+              {unlockedCollectibles.length > 0 ? (
+                <div className={styles.collectibleRevealSection}>
+                  <p className={styles.unlockBanner}>
+                    {unlockedCollectibles
+                      .map(
+                        ({ card, progress }) =>
+                          `${card.name}: ${VARIANT_META[progress.tier].label} (${progress.brewCount}×)`,
+                      )
+                      .join(" · ")}
+                  </p>
+                  <div className={styles.collectibleRevealGrid}>
+                    {unlockedCollectibles.map(({ card, progress }) => (
+                      <div
+                        key={`${card.kind}:${card.id}`}
+                        className={styles.revealCardWrap}
+                      >
+                        <CollectibleTradingCard
+                          card={card}
+                          progress={progress}
+                          imageSizes="240px"
+                        />
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              ) : null}
               {!user ? (
                 <p className={styles.muted}>
                   Saved on this device. Sign in to keep your log everywhere.
                 </p>
               ) : null}
-              <Link href="/log" className={styles.primaryButton}>
-                Open brew log
-              </Link>
+              <div className={styles.savedActionsRow}>
+                <Link href="/log" className={styles.primaryButton}>
+                  Open brew log
+                </Link>
+                <Link href="/collection" className={styles.ghostButton}>
+                  {unlockedCollectibles.length > 0
+                    ? "View Collection"
+                    : "Browse Collection"}
+                </Link>
+              </div>
             </motion.div>
           ) : (
             <motion.div key="form" exit={{ opacity: 0, y: -12 }}>
@@ -364,6 +455,101 @@ export function BrewLogSheet({
                 </span>
               </label>
 
+              <div className={styles.beanPickerRow}>
+                <label className={styles.beanField}>
+                  <span>Coffee Origin (Country Card)</span>
+                  <select
+                    value={originId}
+                    onChange={(event) => setOriginId(event.target.value)}
+                    className={styles.beanSelect}
+                    aria-label="Coffee origin country"
+                  >
+                    <option value="">Select country (optional)</option>
+                    {ORIGIN_CARDS.map((origin) => (
+                      <option key={origin.id} value={origin.id}>
+                        {origin.flag} {origin.name} — {origin.subtitle}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+
+                <label className={styles.beanField}>
+                  <span>Processing Method (Process Card)</span>
+                  <select
+                    value={processId}
+                    onChange={(event) => setProcessId(event.target.value)}
+                    className={styles.beanSelect}
+                    aria-label="Coffee processing method"
+                  >
+                    <option value="">Select process (optional)</option>
+                    {PROCESS_CARDS.map((process) => (
+                      <option key={process.id} value={process.id}>
+                        {process.name} — {process.subtitle}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              </div>
+
+              <label className={styles.beanField}>
+                <span>Cultivar / Varietal Card</span>
+                <select
+                  value={varietalId}
+                  onChange={(event) => setVarietalId(event.target.value)}
+                  className={styles.beanSelect}
+                  aria-label="Coffee cultivar or varietal"
+                >
+                  <option value="">Select varietal (optional)</option>
+                  {VARIETAL_CARDS.map((varietal) => (
+                    <option key={varietal.id} value={varietal.id}>
+                      {varietal.name} — {varietal.subtitle}
+                    </option>
+                  ))}
+                </select>
+              </label>
+
+              {suggestedNotes.length > 0 ? (
+                <div className={styles.suggestedBox}>
+                  <span className={styles.suggestedTitle}>
+                    Tasting notes for{" "}
+                    {[
+                      selectedOrigin?.name,
+                      selectedProcess?.name,
+                      selectedVarietal?.name,
+                    ]
+                      .filter(Boolean)
+                      .join(" · ")}{" "}
+                    — tap what you taste
+                  </span>
+                  <div className={styles.suggestedChips}>
+                    {suggestedNotes.map((note) => {
+                      const active = notes.includes(note);
+                      return (
+                        <button
+                          key={note}
+                          type="button"
+                          className={styles.suggestedChip}
+                          data-active={active}
+                          style={
+                            active
+                              ? {
+                                  backgroundColor: noteColor(note),
+                                  borderColor: noteColor(note),
+                                  color: "#fff",
+                                }
+                              : undefined
+                          }
+                          onClick={() => toggleNote(note)}
+                        >
+                          {active ? "✓ " : "+ "}
+                          {note}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              ) : null}
+
               <AnimatePresence initial={false}>
                 {notes.length ? (
                   <motion.div
@@ -417,6 +603,7 @@ export function BrewLogSheet({
                     ? "Add more flavor notes"
                     : "Add flavor notes"}
               </button>
+
               <AnimatePresence initial={false}>
                 {showWheel ? (
                   <motion.div
