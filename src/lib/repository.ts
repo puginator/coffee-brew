@@ -1,7 +1,7 @@
 "use client";
 
 import { nanoid } from "nanoid";
-import { buildSeedRecipes, createBlankRecipe } from "@/lib/data/legacy";
+import { buildSeedRecipes } from "@/lib/data/legacy";
 import {
   loadCustomRecipes,
   loadShareLinks,
@@ -133,9 +133,32 @@ export async function publishRecipe(recipeId: string, ownerId: string): Promise<
   return localPublished;
 }
 
-export async function createDraftRecipe(ownerId: string): Promise<Recipe> {
-  const draft = createBlankRecipe(ownerId);
-  return saveRecipeDraft(draft, ownerId);
+export async function unpublishRecipe(recipeId: string, ownerId: string): Promise<void> {
+  if (isConvexConfigured) {
+    await convexMutationOrThrow("recipes:unpublishRecipe", { recipeId });
+    return;
+  }
+
+  saveCustomRecipes(
+    loadCustomRecipes().map((recipe) =>
+      recipe.id === recipeId && recipe.ownerId === ownerId
+        ? { ...recipe, isPublic: false, updatedAt: new Date().toISOString() }
+        : recipe,
+    ),
+  );
+}
+
+export async function deleteRecipe(recipeId: string, ownerId: string): Promise<void> {
+  if (isConvexConfigured) {
+    await convexMutationOrThrow("recipes:deleteRecipe", { recipeId });
+    return;
+  }
+
+  const isTarget = (recipe: Recipe) => recipe.id === recipeId && recipe.ownerId === ownerId;
+  const custom = loadCustomRecipes();
+  if (!custom.some(isTarget)) return;
+  saveCustomRecipes(custom.filter((recipe) => !isTarget(recipe)));
+  saveShareLinks(loadShareLinks().filter((link) => link.recipeId !== recipeId));
 }
 
 export async function createOrGetShareLink(

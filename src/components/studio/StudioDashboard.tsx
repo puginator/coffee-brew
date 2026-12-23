@@ -7,12 +7,15 @@ import { AuthGate } from "@/components/auth/AuthGate";
 import { useAuthState } from "@/components/auth/useAuthState";
 import {
   createOrGetShareLink,
+  deleteRecipe,
   listRecipesByOwner,
   publishRecipe,
   revokeShareLinks,
+  unpublishRecipe,
 } from "@/lib/repository";
 import { contrastInk } from "@/lib/brewLog";
 import { getBrewerArchetype } from "@/lib/cards";
+import { errorMessage } from "@/lib/errors";
 import shell from "@/styles/shell.module.css";
 import studio from "@/styles/studio.module.css";
 import type { Recipe } from "@/lib/types";
@@ -42,6 +45,38 @@ export function StudioDashboard() {
       ignore = true;
     };
   }, [isLoading, user]);
+
+  async function handleUnpublish(recipe: Recipe, ownerId: string) {
+    try {
+      await unpublishRecipe(recipe.id, ownerId);
+      setRecipes((current) =>
+        current.map((item) =>
+          item.id === recipe.id ? { ...item, isPublic: false } : item,
+        ),
+      );
+      setMessage(
+        `${recipe.title} is out of the public library. Share links still work until you revoke them.`,
+      );
+    } catch (error) {
+      setMessage(`Not unpublished: ${errorMessage(error)}`);
+    }
+  }
+
+  async function handleDelete(recipe: Recipe, ownerId: string) {
+    if (
+      !window.confirm(
+        `Delete ${recipe.title}? Its share links stop working. Brews you logged stay in your log.`,
+      )
+    )
+      return;
+    try {
+      await deleteRecipe(recipe.id, ownerId);
+      setRecipes((current) => current.filter((item) => item.id !== recipe.id));
+      setMessage(`${recipe.title} deleted.`);
+    } catch (error) {
+      setMessage(`Not deleted: ${errorMessage(error)}`);
+    }
+  }
 
   if (loading) {
     return <p>Loading studio...</p>;
@@ -200,6 +235,24 @@ export function StudioDashboard() {
                   }}
                 >
                   Revoke Share
+                </button>
+                {recipe.isPublic ? (
+                  <button
+                    data-testid={`unpublish-${recipe.id}`}
+                    type="button"
+                    className={studio.toolbarGhost}
+                    onClick={() => void handleUnpublish(recipe, user.id)}
+                  >
+                    Unpublish
+                  </button>
+                ) : null}
+                <button
+                  data-testid={`delete-${recipe.id}`}
+                  type="button"
+                  className={studio.toolbarGhost}
+                  onClick={() => void handleDelete(recipe, user.id)}
+                >
+                  Delete
                 </button>
               </div>
             </article>

@@ -207,3 +207,55 @@ export const publishRecipe = mutation({
     return recipe;
   },
 });
+
+// Takes a recipe out of the public library. Share links keep working until revoked.
+export const unpublishRecipe = mutation({
+  args: {
+    recipeId: v.string(),
+  },
+  handler: async (ctx, args) => {
+    const subject = await getSubject(ctx);
+    const existing = await ctx.db
+      .query("recipes")
+      .withIndex("by_recipe_id", (q) => q.eq("recipeId", args.recipeId))
+      .unique();
+    if (!subject || !existing || existing.ownerId !== subject) {
+      throw new ConvexError("You can only unpublish your own recipes.");
+    }
+
+    const recipe = { ...existing.recipe, isPublic: false, updatedAt: toIsoNow() };
+    await ctx.db.patch(existing._id, {
+      recipe,
+      isPublic: false,
+      updatedAt: recipe.updatedAt,
+    });
+    return recipe;
+  },
+});
+
+// Deletes a recipe and its share links. Logged brews keep their own copy of the details.
+export const deleteRecipe = mutation({
+  args: {
+    recipeId: v.string(),
+  },
+  handler: async (ctx, args) => {
+    const subject = await getSubject(ctx);
+    const existing = await ctx.db
+      .query("recipes")
+      .withIndex("by_recipe_id", (q) => q.eq("recipeId", args.recipeId))
+      .unique();
+    if (!subject || !existing || existing.ownerId !== subject) {
+      throw new ConvexError("You can only delete your own recipes.");
+    }
+
+    const links = await ctx.db
+      .query("shareLinks")
+      .withIndex("by_recipe", (q) => q.eq("recipeId", args.recipeId))
+      .collect();
+    for (const link of links) {
+      await ctx.db.delete(link._id);
+    }
+    await ctx.db.delete(existing._id);
+    return null;
+  },
+});

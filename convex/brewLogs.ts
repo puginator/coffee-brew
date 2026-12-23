@@ -1,9 +1,6 @@
-import {
-  mutationGeneric as mutation,
-  queryGeneric as query,
-} from "convex/server";
 import { ConvexError, v } from "convex/values";
 import { getAuthUserId } from "@convex-dev/auth/server";
+import { mutation, query } from "./_generated/server";
 
 const entryFields = {
   recipeId: v.string(),
@@ -21,6 +18,7 @@ const entryFields = {
   processId: v.optional(v.string()),
   varietalId: v.optional(v.string()),
   brewedAt: v.string(),
+  clientId: v.optional(v.string()),
 };
 
 export const addBrewLog = mutation({
@@ -31,6 +29,16 @@ export const addBrewLog = mutation({
       throw new ConvexError("You're signed out. Sign in again to save.");
     if (!Number.isInteger(args.rating) || args.rating < 1 || args.rating > 5) {
       throw new ConvexError("Pick a rating from 1 to 5 stars.");
+    }
+    const clientId = args.clientId?.slice(0, 40);
+    if (clientId) {
+      const existing = await ctx.db
+        .query("brewLogs")
+        .withIndex("by_owner_client", (q) =>
+          q.eq("ownerId", ownerId).eq("clientId", clientId),
+        )
+        .first();
+      if (existing) return existing._id as string;
     }
     const id = await ctx.db.insert("brewLogs", {
       recipeId: args.recipeId,
@@ -49,6 +57,7 @@ export const addBrewLog = mutation({
       ...(args.originId ? { originId: args.originId.slice(0, 40) } : {}),
       ...(args.processId ? { processId: args.processId.slice(0, 40) } : {}),
       ...(args.varietalId ? { varietalId: args.varietalId.slice(0, 40) } : {}),
+      ...(clientId ? { clientId } : {}),
     });
     return id as string;
   },
@@ -59,12 +68,13 @@ export const listMyBrewLogs = query({
   handler: async (ctx) => {
     const ownerId = await getAuthUserId(ctx);
     if (!ownerId) return [];
-    // ponytail: newest 200 only; paginate if anyone logs more than that.
+    // Card tiers count every brew, so this can't be a small page.
+    // ponytail: newest 5000 (13 years at one a day); keep running totals if anyone gets there.
     const docs = await ctx.db
       .query("brewLogs")
       .withIndex("by_owner_brewed", (q) => q.eq("ownerId", ownerId))
       .order("desc")
-      .take(200);
+      .take(5000);
     return docs.map((doc) => ({
       id: doc._id as string,
       recipeId: doc.recipeId,

@@ -4,14 +4,12 @@ import { errorMessage } from "@/lib/errors";
 import { ChangeEvent, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { nanoid } from "nanoid";
-import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
 import { AuthGate } from "@/components/auth/AuthGate";
 import { useAuthState } from "@/components/auth/useAuthState";
 import { BrewTradingCard } from "@/components/cards/BrewTradingCard";
-import { presetImageOptions } from "@/lib/data/legacy";
+import { createBlankRecipe, presetImageOptions } from "@/lib/data/legacy";
 import {
-  createDraftRecipe,
   createOrGetShareLink,
   getRecipeById,
   publishRecipe,
@@ -42,8 +40,10 @@ function reorderSteps(steps: RecipeStep[]): RecipeStep[] {
 }
 
 export function RecipeEditor({ recipeId, createMode = false }: RecipeEditorProps) {
-  const router = useRouter();
   const { user, isLoading, isConvexEnabled } = useAuthState();
+  const userId = user?.id;
+  // A new card only reaches the studio once it's saved, so opening this page leaves no stray draft.
+  const [isStored, setIsStored] = useState(!createMode);
   const [recipe, setRecipe] = useState<Recipe | null>(null);
   const [loading, setLoading] = useState(true);
   const [message, setMessage] = useState("");
@@ -56,33 +56,18 @@ export function RecipeEditor({ recipeId, createMode = false }: RecipeEditorProps
   useEffect(() => {
     if (isLoading) return;
 
-    const currentUser = user;
-
-    if (!currentUser) {
+    if (!userId) {
       setLoading(false);
       return;
     }
-    const currentUserId = currentUser.id;
+    const ownerId = userId;
 
     let ignore = false;
 
     async function load() {
       if (createMode) {
-        let draft: Recipe;
-        try {
-          draft = await createDraftRecipe(currentUserId);
-        } catch (error) {
-          if (!ignore) {
-            setMessage(errorMessage(error));
-            setLoading(false);
-          }
-          return;
-        }
-        if (!ignore) {
-          setRecipe(draft);
-          setLoading(false);
-          router.replace(`/studio/${draft.id}/edit`);
-        }
+        setRecipe((prev) => prev ?? createBlankRecipe(ownerId));
+        setLoading(false);
         return;
       }
 
@@ -103,7 +88,7 @@ export function RecipeEditor({ recipeId, createMode = false }: RecipeEditorProps
     return () => {
       ignore = true;
     };
-  }, [createMode, isLoading, recipeId, router, user]);
+  }, [createMode, isLoading, recipeId, userId]);
 
   const activeVersion = useMemo(
     () => recipe?.versions.find((version) => version.id === recipe.activeVersionId) ?? recipe?.versions[0],
@@ -192,13 +177,23 @@ export function RecipeEditor({ recipeId, createMode = false }: RecipeEditorProps
     setMessage("Cover image uploaded.");
   }
 
+  async function storeRecipe(current: Recipe, ownerId: string) {
+    const saved = await saveRecipeDraft(current, ownerId);
+    setRecipe(saved);
+    if (!isStored) {
+      setIsStored(true);
+      // Keeps this editor (and its messages) mounted while making a reload open the saved card.
+      window.history.replaceState(null, "", `/studio/${saved.id}/edit`);
+    }
+    return saved;
+  }
+
   async function handleSave() {
     if (!recipe || !user) return;
     setIsSaving(true);
 
     try {
-      const saved = await saveRecipeDraft(recipe, user.id);
-      setRecipe(saved);
+      await storeRecipe(recipe, user.id);
       setMessage("Recipe saved.");
     } catch (error) {
       setMessage(`Not saved: ${errorMessage(error)}`);
@@ -210,10 +205,19 @@ export function RecipeEditor({ recipeId, createMode = false }: RecipeEditorProps
   async function handlePublish() {
     if (!recipe || !user) return;
     setIsSaving(true);
-    const published = await publishRecipe(recipe.id, user.id);
-    setIsSaving(false);
+    let published: Recipe | null;
+    try {
+      // Publishing uses the stored copy, so store what's on screen first.
+      const saved = await storeRecipe(recipe, user.id);
+      published = await publishRecipe(saved.id, user.id);
+    } catch (error) {
+      setMessage(`Not published: ${errorMessage(error)}`);
+      return;
+    } finally {
+      setIsSaving(false);
+    }
     if (!published) {
-      setMessage("Publish failed.");
+      setMessage("Saved, but publishing failed. Try again.");
       return;
     }
 
@@ -288,8 +292,12 @@ export function RecipeEditor({ recipeId, createMode = false }: RecipeEditorProps
         >
           Publish + Copy Share URL
         </button>
-        <Link className={studio.toolbarGhost} data-testid="view-card-link" href={`/recipes/${recipe.slug}`}>View Card</Link>
-        <Link className={studio.toolbarGhost} href={`/brew/${recipe.slug}`}>Test Brew</Link>
+        {isStored ? (
+          <>
+            <Link className={studio.toolbarGhost} data-testid="view-card-link" href={`/recipes/${recipe.slug}`}>View Card</Link>
+            <Link className={studio.toolbarGhost} href={`/brew/${recipe.slug}`}>Test Brew</Link>
+          </>
+        ) : null}
       </div>
       {message ? <p data-testid="editor-message" className={studio.statusMessage}>{message}</p> : null}
       {shareUrl ? <p data-testid="editor-share-url" className={shell.bannerSuccess}>{shareUrl}</p> : null}

@@ -12,6 +12,7 @@ import {
   createInitialSession,
   getNextStepIndex,
   getPrevStepIndex,
+  settleSteps,
 } from "@/lib/brew/session";
 import { formatSeconds, toRatioLabel } from "@/lib/brew/format";
 import { scaleRecipeVersion } from "@/lib/brew/scaling";
@@ -294,6 +295,9 @@ export function BrewSessionPlayer({ recipe }: BrewSessionPlayerProps) {
   const [sessionNotice, setSessionNotice] = useState("");
   const [prepChecks, setPrepChecks] = useState<boolean[]>([]);
   const [prepReady, setPrepReady] = useState(false);
+  const [logged, setLogged] = useState(false);
+  // Nothing is saved until the stored session has been read, or defaults would overwrite it.
+  const [restored, setRestored] = useState(false);
 
   const completionCueStepRef = useRef<string | null>(null);
 
@@ -388,7 +392,7 @@ export function BrewSessionPlayer({ recipe }: BrewSessionPlayerProps) {
   }, [prepStepCount, recipe.id]);
 
   useEffect(() => {
-    if (typeof window === "undefined") return;
+    setRestored(true);
 
     const stored = window.localStorage.getItem(getStorageKey(recipe.id));
     if (!stored) return;
@@ -403,6 +407,7 @@ export function BrewSessionPlayer({ recipe }: BrewSessionPlayerProps) {
         enableHapticCue?: boolean;
         prepChecks?: boolean[];
         prepReady?: boolean;
+        logged?: boolean;
         storedAt: string;
       };
 
@@ -410,10 +415,25 @@ export function BrewSessionPlayer({ recipe }: BrewSessionPlayerProps) {
         Date.now() - new Date(parsed.storedAt).getTime() <
         24 * 60 * 60 * 1000
       ) {
+        // The coffee keeps brewing while the page is gone, so a running timer catches up.
+        const isRunning =
+          parsed.prepReady &&
+          !parsed.session.isPaused &&
+          !parsed.session.isComplete;
+        const awaySec = isRunning
+          ? Math.max(
+              0,
+              Math.floor(
+                (Date.now() - new Date(parsed.storedAt).getTime()) / 1000,
+              ),
+            )
+          : 0;
         setSession({
           ...parsed.session,
+          elapsedSec: parsed.session.elapsedSec + awaySec,
           autoAdvance: true,
         });
+        setLogged(Boolean(parsed.logged));
         setTargetWaterGrams(parsed.targetWaterGrams);
         setTargetRatio(parsed.targetRatio);
 
@@ -446,7 +466,7 @@ export function BrewSessionPlayer({ recipe }: BrewSessionPlayerProps) {
   }, [prepStepCount, recipe.id]);
 
   useEffect(() => {
-    if (typeof window === "undefined") return;
+    if (!restored) return;
 
     window.localStorage.setItem(
       getStorageKey(recipe.id),
@@ -462,44 +482,51 @@ export function BrewSessionPlayer({ recipe }: BrewSessionPlayerProps) {
         enableHapticCue,
         prepChecks,
         prepReady,
+        logged,
         storedAt: new Date().toISOString(),
       }),
     );
   }, [
     enableHapticCue,
     enableSoundCue,
+    logged,
     prepChecks,
     prepReady,
     promptStyle,
     recipe.id,
+    restored,
     session,
     targetRatio,
     targetWaterGrams,
   ]);
 
+  const { isPaused, isComplete } = session;
+
   useEffect(() => {
+    if (!prepReady || isPaused || isComplete) return;
+
+    // Background tabs run timers late, so count real time since the last tick, not ticks.
+    let lastTick = Date.now();
     const timer = setInterval(() => {
+      const seconds = Math.floor((Date.now() - lastTick) / 1000);
+      if (seconds < 1) return;
+      lastTick += seconds * 1000;
+
       setSession((prev) => {
-        if (!prepReady || prev.isPaused || prev.isComplete) {
-          return prev;
-        }
-
         const planned = stepPlan[prev.currentStepIndex];
-        if (!planned) return prev;
+        if (!planned || prev.isPaused || prev.isComplete) return prev;
 
-        const elapsedSec = prev.elapsedSec + 1;
-        const stepElapsedSec = Math.max(0, elapsedSec - planned.startSec);
-
+        const elapsedSec = prev.elapsedSec + seconds;
         return {
           ...prev,
           elapsedSec,
-          stepElapsedSec,
+          stepElapsedSec: Math.max(0, elapsedSec - planned.startSec),
         };
       });
-    }, 1000);
+    }, 250);
 
     return () => clearInterval(timer);
-  }, [prepReady, stepPlan]);
+  }, [isComplete, isPaused, prepReady, stepPlan]);
 
   useEffect(() => {
     if (!prepReady) return;
@@ -528,33 +555,7 @@ export function BrewSessionPlayer({ recipe }: BrewSessionPlayerProps) {
     if (!prepReady || session.isComplete || session.isPaused || !stepCount)
       return;
 
-    setSession((prev) => {
-      const planned = stepPlan[prev.currentStepIndex];
-      if (!planned || prev.elapsedSec < planned.endSec) {
-        return prev;
-      }
-
-      const nextIndex = getNextStepIndex(prev.currentStepIndex, stepCount);
-      if (nextIndex === prev.currentStepIndex) {
-        return {
-          ...prev,
-          isComplete: true,
-          isPaused: true,
-          stepElapsedSec: planned.durationSec,
-        };
-      }
-
-      const nextPlanned = stepPlan[nextIndex];
-      return {
-        ...prev,
-        currentStepIndex: nextIndex,
-        stepElapsedSec: 0,
-        elapsedSec: Math.max(
-          prev.elapsedSec,
-          nextPlanned?.startSec ?? prev.elapsedSec,
-        ),
-      };
-    });
+    setSession((prev) => settleSteps(prev, stepPlan));
   }, [
     prepReady,
     session.elapsedSec,
@@ -652,6 +653,7 @@ export function BrewSessionPlayer({ recipe }: BrewSessionPlayerProps) {
 
   function resetSession() {
     completionCueStepRef.current = null;
+    setLogged(false);
     setPrepChecks(Array.from({ length: prepStepCount }, () => false));
     setPrepReady(prepStepCount === 0);
     setSession({
@@ -984,6 +986,8 @@ export function BrewSessionPlayer({ recipe }: BrewSessionPlayerProps) {
             waterGrams={scaledVersion.baseWaterGrams}
             doseGrams={scaledVersion.baseDoseGrams}
             elapsedSec={session.elapsedSec}
+            alreadyLogged={logged}
+            onLogged={() => setLogged(true)}
           />
         ) : null}
 

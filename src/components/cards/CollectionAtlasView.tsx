@@ -7,6 +7,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { useAuthState } from "@/components/auth/useAuthState";
 import {
   BREW_LOG_UPDATED_EVENT,
+  OTHER_BREWER,
   addBrewLog,
   listBrewLogs,
   noteChipStyle,
@@ -25,6 +26,8 @@ import {
   type CollectibleVariantTier,
   type OriginRegion,
 } from "@/lib/collectibles";
+import { buildSeedRecipes } from "@/lib/data/legacy";
+import { errorMessage } from "@/lib/errors";
 import { buildCollectibleShareUrl, shareOrCopy } from "@/lib/share";
 import { CollectibleTradingCard } from "@/components/cards/CollectibleTradingCard";
 import styles from "@/styles/cards.module.css";
@@ -33,6 +36,8 @@ import shell from "@/styles/shell.module.css";
 
 type DeckTab = "all" | "origin" | "process" | "varietal";
 type SubFilter = "all" | OriginRegion | "collected" | "foil";
+
+const BREWERS = buildSeedRecipes();
 
 export function CollectionAtlasView() {
   const { user, isLoading: authLoading } = useAuthState();
@@ -62,6 +67,9 @@ export function CollectionAtlasView() {
   const [quickRating, setQuickRating] = useState<number>(4);
   const [quickNotes, setQuickNotes] = useState<string[]>([]);
   const [quickComment, setQuickComment] = useState<string>("");
+  // Empty means a café or any brewer outside the deck: no brewer card gets credit.
+  const [quickBrewerId, setQuickBrewerId] = useState("");
+  const [quickError, setQuickError] = useState("");
   const [quickSaving, setQuickSaving] = useState(false);
   const [shareMessage, setShareMessage] = useState("");
 
@@ -199,6 +207,8 @@ export function CollectionAtlasView() {
     setQuickRating(4);
     setQuickNotes(card.tastingNotes.slice(0, 2));
     setQuickComment("");
+    setQuickBrewerId("");
+    setQuickError("");
   }
 
   async function handleShareCard(card: CollectibleCard) {
@@ -231,16 +241,18 @@ export function CollectionAtlasView() {
   async function saveQuickLog() {
     if (!quickLogTarget || quickSaving) return;
     setQuickSaving(true);
+    setQuickError("");
+    const brewed = BREWERS.find((recipe) => recipe.id === quickBrewerId);
     try {
       await addBrewLog(
         {
-          recipeId: "seed-hario-v60",
-          recipeSlug: "hario-v60",
-          recipeTitle: "Hario V60",
-          brewer: "Hario V60",
-          coverImageUrl: "/assets/images/HarioV60.png",
-          waterGrams: 300,
-          doseGrams: 18,
+          recipeId: brewed?.id ?? "",
+          recipeSlug: brewed?.slug ?? "",
+          recipeTitle: brewed?.title ?? `${quickLogTarget.name} cup`,
+          brewer: brewed?.brewer ?? OTHER_BREWER,
+          coverImageUrl: brewed?.coverImageUrl ?? quickLogTarget.imageUrl,
+          waterGrams: brewed?.versions[0].baseWaterGrams ?? 0,
+          doseGrams: brewed?.versions[0].baseDoseGrams ?? 0,
           rating: quickRating,
           taste: 0,
           notes: quickNotes,
@@ -253,6 +265,8 @@ export function CollectionAtlasView() {
         Boolean(user),
       );
       setQuickLogTarget(null);
+    } catch (error) {
+      setQuickError(`Not saved: ${errorMessage(error)}`);
     } finally {
       setQuickSaving(false);
     }
@@ -703,6 +717,22 @@ export function CollectionAtlasView() {
                 </select>
               </label>
 
+              <label className={brewStyles.beanField}>
+                <span>Brewer</span>
+                <select
+                  value={quickBrewerId}
+                  onChange={(event) => setQuickBrewerId(event.target.value)}
+                  className={brewStyles.beanSelect}
+                >
+                  <option value="">Café or other brewer</option>
+                  {BREWERS.map((recipe) => (
+                    <option key={recipe.id} value={recipe.id}>
+                      {recipe.title}
+                    </option>
+                  ))}
+                </select>
+              </label>
+
               <div className={brewStyles.beanField}>
                 <span>Rating</span>
                 <div className={brewStyles.quickStars}>
@@ -761,6 +791,12 @@ export function CollectionAtlasView() {
                 value={quickComment}
                 onChange={(event) => setQuickComment(event.target.value)}
               />
+
+              {quickError ? (
+                <p className={brewStyles.error} role="alert">
+                  {quickError}
+                </p>
+              ) : null}
 
               <div className={styles.drawActions}>
                 <button

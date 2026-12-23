@@ -32,6 +32,9 @@ interface BrewLogSheetProps {
   waterGrams: number;
   doseGrams: number;
   elapsedSec: number;
+  /** This brew was saved before the sheet opened (a reload, or stepping back and finishing again). */
+  alreadyLogged: boolean;
+  onLogged: () => void;
 }
 
 const TASTE_FACES: Record<string, string> = {
@@ -125,7 +128,11 @@ export function BrewLogSheet({
   waterGrams,
   doseGrams,
   elapsedSec,
+  alreadyLogged,
+  onLogged,
 }: BrewLogSheetProps) {
+  // Read once: saving flips the prop, and the card reveal should still play.
+  const [loggedBefore] = useState(alreadyLogged);
   const { user } = useAuthState();
   const [rating, setRating] = useState(0);
   const [hoverRating, setHoverRating] = useState(0);
@@ -160,6 +167,21 @@ export function BrewLogSheet({
 
   if (dismissed) return null;
 
+  if (loggedBefore) {
+    return (
+      <section className={styles.sheet}>
+        <p className={styles.muted}>
+          This brew is in your log. Restart to brew another.
+        </p>
+        <div className={styles.savedActionsRow}>
+          <Link href="/log" className={styles.primaryButton}>
+            Open brew log
+          </Link>
+        </div>
+      </section>
+    );
+  }
+
   async function save() {
     if (!rating) {
       setError("Tap a star rating first.");
@@ -188,6 +210,7 @@ export function BrewLogSheet({
         },
         Boolean(user),
       );
+      onLogged();
       try {
         const updatedLogs = await listBrewLogs(Boolean(user));
         setCardProgress(summarizeCardProgress(recipe, updatedLogs));

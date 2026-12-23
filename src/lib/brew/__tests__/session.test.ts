@@ -5,6 +5,7 @@ import {
   getPrevStepIndex,
   isPourStepComplete,
   isTimedStepComplete,
+  settleSteps,
   updateElapsed,
 } from "@/lib/brew/session";
 import { buildSeedRecipes } from "@/lib/data/legacy";
@@ -25,6 +26,29 @@ describe("brew session helpers", () => {
     expect(getNextStepIndex(4, 5)).toBe(4);
     expect(getPrevStepIndex(0)).toBe(0);
     expect(getPrevStepIndex(3)).toBe(2);
+  });
+
+  it("crosses every finished step when a sleeping tab catches up", () => {
+    const plan = [
+      { startSec: 0, endSec: 30, durationSec: 30 },
+      { startSec: 30, endSec: 60, durationSec: 30 },
+      { startSec: 60, endSec: 90, durationSec: 30 },
+    ];
+    const running = { ...createInitialSession(recipe.id, version), isPaused: false };
+
+    expect(settleSteps({ ...running, elapsedSec: 29 }, plan).currentStepIndex).toBe(0);
+    expect(settleSteps({ ...running, elapsedSec: 70 }, plan)).toMatchObject({
+      currentStepIndex: 2,
+      elapsedSec: 70,
+      stepElapsedSec: 10,
+      isComplete: false,
+    });
+    expect(settleSteps({ ...running, elapsedSec: 5000 }, plan)).toMatchObject({
+      currentStepIndex: 2,
+      elapsedSec: 90,
+      isComplete: true,
+      isPaused: true,
+    });
   });
 
   it("completes timed and pour steps based on thresholds", () => {
