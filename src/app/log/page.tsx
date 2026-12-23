@@ -7,6 +7,7 @@ import { AnimatePresence, MotionConfig, animate, motion } from "framer-motion";
 import { useAuthState } from "@/components/auth/useAuthState";
 import { GoogleSignInButton } from "@/components/auth/GoogleSignInButton";
 import {
+  OTHER_BREWER,
   deleteBrewLog,
   listBrewLogs,
   noteChipStyle,
@@ -63,6 +64,8 @@ function formatWhen(iso: string): string {
   return date.toLocaleDateString([], { month: "short", day: "numeric" });
 }
 
+const PAGE_SIZE = 50;
+
 export default function BrewLogPage() {
   const { user, isLoading, isConvexEnabled } = useAuthState();
   const signedIn = Boolean(user);
@@ -70,6 +73,7 @@ export default function BrewLogPage() {
   const [message, setMessage] = useState("");
   const [brewerFilter, setBrewerFilter] = useState<string>("all");
   const [fiveStarOnly, setFiveStarOnly] = useState(false);
+  const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
 
   useEffect(() => {
     if (isLoading) return;
@@ -98,7 +102,9 @@ export default function BrewLogPage() {
     ? list.reduce((sum, entry) => sum + entry.rating, 0) / list.length
     : 0;
   const favorite = mostCommon(
-    list.filter((entry) => entry.rating >= 4).map((entry) => entry.brewer),
+    list
+      .filter((entry) => entry.rating >= 4 && entry.brewer !== OTHER_BREWER)
+      .map((entry) => entry.brewer),
   );
   const topNote = mostCommon(list.flatMap((entry) => entry.notes));
 
@@ -246,7 +252,7 @@ export default function BrewLogPage() {
 
             <ul className={styles.logList}>
               <AnimatePresence initial>
-                {filteredList.map((entry, index) => {
+                {filteredList.slice(0, visibleCount).map((entry, index) => {
                   const cardProgress = summarizeCardProgress(
                     { id: entry.recipeId, slug: entry.recipeSlug },
                     list,
@@ -283,13 +289,19 @@ export default function BrewLogPage() {
                       <div className={styles.logBody}>
                         <div className={styles.logTop}>
                           <div className={styles.logTitleGroup}>
-                            <Link
-                              href={`/recipes/${entry.recipeSlug}`}
-                              className={styles.logTitle}
-                            >
-                              {entry.recipeTitle}
-                            </Link>
-                            {cardProgress.isHolo ? (
+                            {entry.recipeSlug ? (
+                              <Link
+                                href={`/recipes/${entry.recipeSlug}`}
+                                className={styles.logTitle}
+                              >
+                                {entry.recipeTitle}
+                              </Link>
+                            ) : (
+                              <span className={styles.logTitle}>
+                                {entry.recipeTitle}
+                              </span>
+                            )}
+                            {entry.recipeSlug && cardProgress.isHolo ? (
                               <span className={styles.logHoloTag}>
                                 {cardProgress.tier === "gold-holo"
                                   ? "GOLD ★"
@@ -307,8 +319,10 @@ export default function BrewLogPage() {
                         </div>
                         <p className={styles.muted}>
                           {formatWhen(entry.brewedAt)} ·{" "}
-                          {tasteLabel(entry.taste).toLowerCase()} ·{" "}
-                          {entry.waterGrams}g / {entry.doseGrams}g
+                          {tasteLabel(entry.taste).toLowerCase()}
+                          {entry.waterGrams
+                            ? ` · ${entry.waterGrams}g / ${entry.doseGrams}g`
+                            : null}
                         </p>
                         {entry.originId || entry.processId || entry.varietalId ? (
                           <div className={styles.logBeanBadges}>
@@ -363,14 +377,16 @@ export default function BrewLogPage() {
                         {entry.comment ? (
                           <p className={styles.logComment}>“{entry.comment}”</p>
                         ) : null}
-                        <div className={styles.logItemActions}>
-                          <Link
-                            href={`/brew/${entry.recipeSlug}`}
-                            className={styles.brewAgainLink}
-                          >
-                            Brew Again →
-                          </Link>
-                        </div>
+                        {entry.recipeSlug ? (
+                          <div className={styles.logItemActions}>
+                            <Link
+                              href={`/brew/${entry.recipeSlug}`}
+                              className={styles.brewAgainLink}
+                            >
+                              Brew Again →
+                            </Link>
+                          </div>
+                        ) : null}
                       </div>
                       <button
                         type="button"
@@ -385,6 +401,15 @@ export default function BrewLogPage() {
                 })}
               </AnimatePresence>
             </ul>
+            {filteredList.length > visibleCount ? (
+              <button
+                type="button"
+                className={styles.ghostButton}
+                onClick={() => setVisibleCount((count) => count + PAGE_SIZE)}
+              >
+                Show older brews
+              </button>
+            ) : null}
           </>
         )}
       </section>

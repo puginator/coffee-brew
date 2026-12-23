@@ -29,6 +29,39 @@ export function getPrevStepIndex(currentStepIndex: number): number {
   return Math.max(0, currentStepIndex - 1);
 }
 
+/** Moves past every step whose time is up. One call can cross several after a background tab wakes. */
+export function settleSteps(
+  state: BrewSessionState,
+  plan: { startSec: number; endSec: number; durationSec: number }[],
+): BrewSessionState {
+  if (state.isPaused || state.isComplete) return state;
+  const planned = plan[state.currentStepIndex];
+  if (!planned || state.elapsedSec < planned.endSec) return state;
+
+  const nextIndex = state.currentStepIndex + 1;
+  const next = plan[nextIndex];
+  if (!next) {
+    return {
+      ...state,
+      isComplete: true,
+      isPaused: true,
+      elapsedSec: planned.endSec,
+      stepElapsedSec: planned.durationSec,
+    };
+  }
+
+  const elapsedSec = Math.max(state.elapsedSec, next.startSec);
+  return settleSteps(
+    {
+      ...state,
+      currentStepIndex: nextIndex,
+      elapsedSec,
+      stepElapsedSec: elapsedSec - next.startSec,
+    },
+    plan,
+  );
+}
+
 export function isTimedStepComplete(durationSec: number | null | undefined, elapsedSec: number): boolean {
   if (!durationSec || durationSec <= 0) return false;
   return elapsedSec >= durationSec;

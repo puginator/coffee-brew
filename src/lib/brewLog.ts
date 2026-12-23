@@ -28,6 +28,9 @@ export interface BrewLogEntry {
   brewedAt: string;
 }
 
+/** Brewer name on quick-logged cups that weren't made with a brewer in the deck. */
+export const OTHER_BREWER = "Café / other";
+
 export type NewBrewLogEntry = Omit<BrewLogEntry, "id">;
 
 const LOCAL_KEY = "coffee-brew-log";
@@ -58,6 +61,24 @@ function onServer(signedIn: boolean) {
   return isConvexConfigured && signedIn;
 }
 
+// Uploads brews logged on this device before signing in. Each one leaves local storage only
+// once the server has it; the local id lets the server ignore repeats from retries or other tabs.
+async function uploadLocalLogs(): Promise<void> {
+  for (const { id, ...entry } of loadLocal()) {
+    try {
+      await convexMutationOrThrow("brewLogs:addBrewLog", {
+        ...entry,
+        clientId: id,
+      });
+      saveLocal(loadLocal().filter((item) => item.id !== id));
+    } catch {
+      // Stays on this device; the next load tries again.
+    }
+  }
+}
+
+let upload: Promise<void> | null = null;
+
 export async function addBrewLog(
   entry: NewBrewLogEntry,
   signedIn: boolean,
@@ -77,7 +98,16 @@ export async function addBrewLog(
 
 export async function listBrewLogs(signedIn: boolean): Promise<BrewLogEntry[]> {
   if (onServer(signedIn)) {
-    return (await convexQuery<BrewLogEntry[]>("brewLogs:listMyBrewLogs")) ?? [];
+    upload ??= uploadLocalLogs().finally(() => {
+      upload = null;
+    });
+    await upload;
+    const saved =
+      (await convexQuery<BrewLogEntry[]>("brewLogs:listMyBrewLogs")) ?? [];
+    // Anything that couldn't upload still shows.
+    return [...loadLocal(), ...saved].sort((a, b) =>
+      b.brewedAt.localeCompare(a.brewedAt),
+    );
   }
   return loadLocal();
 }
@@ -86,12 +116,12 @@ export async function deleteBrewLog(
   id: string,
   signedIn: boolean,
 ): Promise<void> {
-  if (onServer(signedIn)) {
+  const local = loadLocal();
+  if (onServer(signedIn) && !local.some((entry) => entry.id === id)) {
     await convexMutationOrThrow("brewLogs:deleteBrewLog", { id });
-    notifyBrewLogUpdated();
-    return;
+  } else {
+    saveLocal(local.filter((entry) => entry.id !== id));
   }
-  saveLocal(loadLocal().filter((entry) => entry.id !== id));
   notifyBrewLogUpdated();
 }
 

@@ -104,5 +104,9 @@ export default defineSchema({
     processId: v.optional(v.string()),
     varietalId: v.optional(v.string()),
     brewedAt: v.string(),
-  }).index("by_owner_brewed", ["ownerId", "brewedAt"]),
+    // Set on brews uploaded from a device's local log, so a retry can't add them twice.
+    clientId: v.optional(v.string()),
+  })
+    .index("by_owner_brewed", ["ownerId", "brewedAt"])
+    .index("by_owner_client", ["ownerId", "clientId"]),
 });
